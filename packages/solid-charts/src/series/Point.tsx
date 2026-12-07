@@ -5,7 +5,7 @@ import createPoints from '@src/lib/createPoints'
 import createSeries from '@src/lib/createSeries'
 import { withDefaults } from '@src/lib/props'
 import type { OverrideProps } from '@src/lib/types'
-import { accessData, pointDefined } from '@src/lib/utils'
+import { accessData, pointDefined, sameItems } from '@src/lib/utils'
 import { For, createMemo, createUniqueId, merge, omit } from 'solid-js'
 
 export type PointProps = OverrideProps<
@@ -58,8 +58,9 @@ const Point = (props: PointProps) => {
 
   const chartContext = useChartContext()
 
-  const data = createMemo(() =>
-    accessData<number>(chartContext.data(), defaultedProps.dataKey),
+  const data = createMemo(
+    () => accessData<number>(chartContext.data(), defaultedProps.dataKey),
+    { equals: sameItems },
   )
 
   createSeries({
@@ -94,14 +95,14 @@ const Point = (props: PointProps) => {
 
   return (
     <g data-sc-point-group="">
-      <For each={points().filter(pointDefined)}>
+      <For each={points().filter(pointDefined)} keyed={false}>
         {(point, index) => (
           <circle
-            cx={point[0]}
-            cy={point[1]}
-            data-active={isActive(index()) ? '' : undefined}
+            cx={point()[0]}
+            cy={point()[1]}
+            data-active={isActive(index) ? '' : undefined}
             data-sc-point=""
-            {...circleProps(index())}
+            {...circleProps(index)}
           />
         )}
       </For>

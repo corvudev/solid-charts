@@ -4,8 +4,8 @@ import { useChartContext } from '@src/components/context'
 import createScale, { type ScaleType } from '@src/lib/createScale'
 import createTicks from '@src/lib/createTicks'
 import { withDefaults } from '@src/lib/props'
-import { accessData } from '@src/lib/utils'
-import { createEffect, createMemo, createSignal } from 'solid-js'
+import { accessData, sameItems } from '@src/lib/utils'
+import { type Accessor, createEffect, createMemo, createSignal } from 'solid-js'
 
 export type AxisProps = {
   /**
@@ -79,17 +79,22 @@ const Axis = (props: AxisProps) => {
   )
   const chartContext = useChartContext()
 
-  const data = createMemo(() => {
-    return accessData(chartContext.data(), defaultedProps.dataKey)
-  })
+  const data = createMemo(
+    () => accessData(chartContext.data(), defaultedProps.dataKey),
+    { equals: sameItems },
+  )
 
+  // Effects don't compare, the memos keep them from registering again
+  const axisId = createMemo(() => defaultedProps.axisId)
+  const hasRange = createMemo(() => defaultedProps.axisRange !== 'auto')
+  const range = () => {
+    const range = defaultedProps.axisRange
+    return range === 'auto' ? null : range
+  }
   createEffect(
-    () => ({
-      axisId: defaultedProps.axisId,
-      range: defaultedProps.axisRange,
-    }),
-    ({ axisId, range }) => {
-      if (range === 'auto') return
+    () => (hasRange() ? axisId() : null),
+    (axisId) => {
+      if (axisId === null) return
       chartContext.registerAxis(axisId, { type: 'user', range })
       return () => chartContext.unregisterAxis(axisId, { type: 'user' })
     },
@@ -109,7 +114,9 @@ const Axis = (props: AxisProps) => {
     tickValues: () => defaultedProps.tickValues,
   })
 
-  const [labelTicks, setLabelTicks] = createSignal<any[]>(() => ticks())
+  // The label decides which ticks fit. Without one, all of them are shown.
+  const [labels, setLabels] = createSignal<{ ticks: Accessor<any[]> }[]>([])
+  const labelTicks = () => (labels().at(-1)?.ticks ?? ticks)()
 
   return (
     <AxisContext
@@ -119,7 +126,11 @@ const Axis = (props: AxisProps) => {
         scale,
         ticks,
         labelTicks,
-        setLabelTicks,
+        registerLabelTicks: (ticks) => {
+          const label = { ticks }
+          setLabels((prev) => [...prev, label])
+          return () => setLabels((prev) => prev.filter((l) => l !== label))
+        },
       }}
     >
       {defaultedProps.children}

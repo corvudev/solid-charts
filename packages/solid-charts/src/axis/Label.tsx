@@ -6,7 +6,14 @@ import { getAverageCharSize } from '@src/lib/dom/charSize'
 import createSvgSize from '@src/lib/dom/createSvgSize'
 import { withDefaults } from '@src/lib/props'
 import type { OverrideProps } from '@src/lib/types'
-import { For, createEffect, createSignal, createUniqueId, omit } from 'solid-js'
+import {
+  For,
+  createEffect,
+  createMemo,
+  createSignal,
+  createUniqueId,
+  omit,
+} from 'solid-js'
 
 export type LabelProps = OverrideProps<
   Omit<ComponentProps<'text'>, 'x' | 'y'>,
@@ -81,14 +88,15 @@ const Label = (props: LabelProps) => {
     element: labelGroupRef,
     dimension: () => (axisContext.axis() === 'x' ? 'height' : 'width'),
   })
-  createEffect(
-    () => ({ position: axisContext.position(), size: labelGroupSize() }),
-    ({ position, size }) => {
-      if (size === null) return
-      chartContext.registerInset(position, 'axis.label', size)
-      return () => chartContext.unregisterInset(position, 'axis.label')
-    },
-  )
+  const position = createMemo(() => axisContext.position())
+  createEffect(position, (position) => {
+    chartContext.registerInset(
+      position,
+      'axis.label',
+      () => labelGroupSize() ?? 0,
+    )
+    return () => chartContext.unregisterInset(position, 'axis.label')
+  })
 
   const labelAxisId = createUniqueId()
 

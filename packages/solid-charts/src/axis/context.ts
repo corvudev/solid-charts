@@ -7,7 +7,7 @@ export type AxisContextType = {
   axis: Accessor<'x' | 'y'>
   position: Accessor<'top' | 'right' | 'bottom' | 'left'>
   labelTicks: Accessor<any[]>
-  setLabelTicks: (ticks: any[]) => void
+  registerLabelTicks: (ticks: Accessor<any[]>) => () => void
 }
 
 export const AxisContext = createContext<AxisContextType | null>(null)

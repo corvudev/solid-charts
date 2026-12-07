@@ -4,7 +4,7 @@ import createPoints from '@src/lib/createPoints'
 import createSeries from '@src/lib/createSeries'
 import { withDefaults } from '@src/lib/props'
 import type { OverrideProps } from '@src/lib/types'
-import { accessData } from '@src/lib/utils'
+import { accessData, sameItems } from '@src/lib/utils'
 import Curve from '@src/shapes/Curve'
 import type { CurveFactory } from 'd3-shape'
 import { createMemo, createUniqueId, omit } from 'solid-js'
@@ -56,8 +56,9 @@ const Line = (props: LineProps) => {
 
   const chartContext = useChartContext()
 
-  const data = createMemo(() =>
-    accessData<number>(chartContext.data(), defaultedProps.dataKey),
+  const data = createMemo(
+    () => accessData<number>(chartContext.data(), defaultedProps.dataKey),
+    { equals: sameItems },
   )
 
   createSeries({

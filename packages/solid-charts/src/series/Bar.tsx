@@ -6,7 +6,7 @@ import createPoints from '@src/lib/createPoints'
 import createSeries from '@src/lib/createSeries'
 import { withDefaults } from '@src/lib/props'
 import type { OverrideProps } from '@src/lib/types'
-import { accessData } from '@src/lib/utils'
+import { accessData, sameItems } from '@src/lib/utils'
 import { For, createEffect, createMemo, createUniqueId, omit } from 'solid-js'
 
 export type BarProps = OverrideProps<
@@ -49,16 +49,16 @@ const Bar = (props: BarProps) => {
 
   const chartContext = useChartContext()
 
-  createEffect(
-    () => defaultedProps.stackId ?? seriesId,
-    (key) => {
-      chartContext.registerBar(key)
-      return () => chartContext.unregisterBar(key)
-    },
-  )
+  // Effects don't compare, the memo keeps the bar from registering again
+  const barKey = createMemo(() => defaultedProps.stackId ?? seriesId)
+  createEffect(barKey, (key) => {
+    chartContext.registerBar(key)
+    return () => chartContext.unregisterBar(key)
+  })
 
-  const data = createMemo(() =>
-    accessData<number>(chartContext.data(), defaultedProps.dataKey),
+  const data = createMemo(
+    () => accessData<number>(chartContext.data(), defaultedProps.dataKey),
+    { equals: sameItems },
   )
 
   createSeries({
@@ -114,8 +114,8 @@ const Bar = (props: BarProps) => {
 
   return (
     <g data-sc-bar-group="">
-      <For each={bars()}>
-        {(bar) => <rect {...bar} {...otherProps} data-sc-bar="" />}
+      <For each={bars()} keyed={false}>
+        {(bar) => <rect {...bar()} {...otherProps} data-sc-bar="" />}
       </For>
     </g>
   )

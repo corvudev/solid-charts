@@ -35,9 +35,7 @@ const createPoints = (props: {
       scaleHeight = scaleHeight.nice()
     }
 
-    const stackId = props.stackId()
-    const stack =
-      stackId !== undefined && props.chartContext.stacks().get(stackId)
+    const stack = props.chartContext.getStack(props.stackId())
     return data.map((value, dataIdx) => {
       let stackedValue = value
 
@@ -47,8 +45,7 @@ const createPoints = (props: {
 
         if (thisSeriesIdx > 0) {
           for (let seriesIdx = 0; seriesIdx < thisSeriesIdx; seriesIdx++) {
-            stackedValue +=
-              stack.get(stackDataKeys[seriesIdx]!)?.values[dataIdx] || 0
+            stackedValue += stack.get(stackDataKeys[seriesIdx]!)?.[dataIdx] || 0
           }
         }
       }

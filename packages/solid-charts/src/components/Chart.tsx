@@ -1,13 +1,16 @@
 import type { ComponentProps, JSX } from '@solidjs/web'
 import {
+  type AxisRange,
   type BarConfig,
   ChartContext,
+  type Domain,
   type Inset,
+  type Stack,
 } from '@src/components/context'
 import createSize from '@src/lib/dom/createSize'
 import { combineStyle, withDefaults } from '@src/lib/props'
 import type { OverrideProps } from '@src/lib/types'
-import { createMemo, createSignal, omit } from 'solid-js'
+import { type Accessor, createMemo, createSignal, omit } from 'solid-js'
 
 const DEFAULT_INSET = 8
 
@@ -90,25 +93,14 @@ const Chart = (props: ChartProps) => {
     left: new Map(),
   })
 
-  const [stacks, setStacks] = createSignal(
-    new Map<
-      string,
-      Map<
-        string,
-        {
-          seriesIds: Set<string>
-          values: number[]
-        }
-      >
-    >(),
-  )
+  const [stacks, setStacks] = createSignal(new Map<string, Stack>())
 
   const [axes, setAxes] = createSignal(
     new Map<
       string,
       {
-        series: Map<string, { min: number; max: number }>
-        userRange: [number | 'min', number | 'max'] | null
+        series: Map<string, Accessor<Domain>>
+        userRange: Accessor<AxisRange | null> | null
       }
     >(),
   )
@@ -159,9 +151,9 @@ const Chart = (props: ChartProps) => {
 
     return reservedInset()
       [edge].entries()
-      .reduce((acc, [key, value]) => {
+      .reduce((acc, [key, size]) => {
         if (key === exclude) return acc
-        return acc + value
+        return acc + size()
       }, baseInset)
   }
 
@@ -205,10 +197,10 @@ const Chart = (props: ChartProps) => {
         width: () => svgSize()[0],
         height: () => svgSize()[1],
         getInset,
-        registerInset: (edge, key, value) => {
+        registerInset: (edge, key, size) => {
           setReservedInset((prev) => ({
             ...prev,
-            [edge]: new Map(prev[edge]).set(key, value),
+            [edge]: new Map(prev[edge]).set(key, size),
           }))
         },
         unregisterInset: (edge, key) => {
@@ -221,26 +213,33 @@ const Chart = (props: ChartProps) => {
         pointerPosition,
         pointerInChart,
         wrapperRef,
-        stacks,
+        getStack: (stackId) => {
+          const stack = stackId !== undefined && stacks().get(stackId)
+          if (!stack) return
+          return new Map(
+            [...stack].map(([dataKey, series]) => {
+              const [values] = series.values()
+              return [dataKey, values!()]
+            }),
+          )
+        },
         registerStack: (stackId, dataKey, seriesId, values) => {
           setStacks((prev) => {
             const stack = new Map(prev.get(stackId))
-            const seriesIds = new Set(stack.get(dataKey)?.seriesIds)
-            stack.set(dataKey, { seriesIds: seriesIds.add(seriesId), values })
+            const series = new Map(stack.get(dataKey))
+            stack.set(dataKey, series.set(seriesId, values))
             return new Map(prev).set(stackId, stack)
           })
         },
         unregisterStack: (stackId, dataKey, seriesId) => {
           setStacks((prev) => {
             const stack = new Map(prev.get(stackId))
-            const dataKeyStack = stack.get(dataKey)
-            if (!dataKeyStack) return prev
-            const seriesIds = new Set(dataKeyStack.seriesIds)
-            seriesIds.delete(seriesId)
-            if (seriesIds.size === 0) {
+            const series = new Map(stack.get(dataKey))
+            series.delete(seriesId)
+            if (series.size === 0) {
               stack.delete(dataKey)
             } else {
-              stack.set(dataKey, { ...dataKeyStack, seriesIds })
+              stack.set(dataKey, series)
             }
             const next = new Map(prev)
             if (stack.size === 0) {
@@ -258,7 +257,7 @@ const Chart = (props: ChartProps) => {
             let userRange = axis?.userRange ?? null
 
             if (data.type === 'series') {
-              series.set(data.seriesId, { min: data.min, max: data.max })
+              series.set(data.seriesId, data.domain)
             } else {
               userRange = data.range
             }
@@ -297,20 +296,22 @@ const Chart = (props: ChartProps) => {
             }
           }
           const series = axis.series.values().reduce(
-            (acc, data) => {
+            (acc, domain) => {
+              const { min, max } = domain()
               return {
-                min: Math.min(acc.min, data.min),
-                max: Math.max(acc.max, data.max),
+                min: Math.min(acc.min, min),
+                max: Math.max(acc.max, max),
               }
             },
             { min: Number.POSITIVE_INFINITY, max: Number.NEGATIVE_INFINITY },
           )
-          const userMin = axis.userRange?.[0]
-          const userMax = axis.userRange?.[1]
+          const userRange = axis.userRange?.()
+          const userMin = userRange?.[0]
+          const userMax = userRange?.[1]
           return {
             min: typeof userMin === 'number' ? userMin : series.min,
             max: typeof userMax === 'number' ? userMax : series.max,
-            userDefined: !!axis.userRange,
+            userDefined: !!userRange,
           }
         },
         barConfig: () => defaultedProps.barConfig as BarConfig,
