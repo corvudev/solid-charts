@@ -22,6 +22,7 @@
       "dependsOn": ["build"],
       "persistent": true
     },
+    "test": {},
     "typedoc": {
       "outputs": ["api.json"]
     }

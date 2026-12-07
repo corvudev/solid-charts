@@ -156,7 +156,12 @@ export type ReferenceType = {
   typeArguments?: Type[]
   name: string
   refersToTypeParameter?: boolean
-  package: 'typescript' | 'solid-js' | '@types/d3-shape' | 'solid-charts'
+  package:
+    | 'typescript'
+    | 'solid-js'
+    | '@solidjs/web'
+    | '@types/d3-shape'
+    | 'solid-charts'
 }
 
 export type LiteralType = {

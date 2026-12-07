@@ -1,20 +1,13 @@
+import type { ComponentProps } from '@solidjs/web'
 import { useChartContext } from '@src/components/context'
 import createBands from '@src/lib/createBands'
 import createBaseLine from '@src/lib/createBaseLine'
 import createPoints from '@src/lib/createPoints'
 import createSeries from '@src/lib/createSeries'
+import { withDefaults } from '@src/lib/props'
 import type { OverrideProps } from '@src/lib/types'
 import { accessData } from '@src/lib/utils'
-import {
-  type ComponentProps,
-  For,
-  createEffect,
-  createMemo,
-  createUniqueId,
-  mergeProps,
-  onCleanup,
-  splitProps,
-} from 'solid-js'
+import { For, createEffect, createMemo, createUniqueId, omit } from 'solid-js'
 
 export type BarProps = OverrideProps<
   Omit<ComponentProps<'rect'>, 'x' | 'width' | 'y' | 'height'>,
@@ -43,7 +36,7 @@ export type BarProps = OverrideProps<
 const Bar = (props: BarProps) => {
   const seriesId = createUniqueId()
 
-  const defaultedProps = mergeProps(
+  const defaultedProps = withDefaults(
     {
       axisId: '0',
       fill: 'currentColor',
@@ -52,51 +45,50 @@ const Bar = (props: BarProps) => {
     props,
   )
 
-  const [localProps, otherProps] = splitProps(defaultedProps, [
-    'dataKey',
-    'axisId',
-    'stackId',
-  ])
+  const otherProps = omit(defaultedProps, 'dataKey', 'axisId', 'stackId')
 
   const chartContext = useChartContext()
 
-  createEffect(() => {
-    chartContext.registerBar(localProps.stackId ?? seriesId)
-    onCleanup(() => chartContext.unregisterBar(localProps.stackId ?? seriesId))
-  })
+  createEffect(
+    () => defaultedProps.stackId ?? seriesId,
+    (key) => {
+      chartContext.registerBar(key)
+      return () => chartContext.unregisterBar(key)
+    },
+  )
 
   const data = createMemo(() =>
-    accessData<number>(chartContext.data(), localProps.dataKey),
+    accessData<number>(chartContext.data(), defaultedProps.dataKey),
   )
 
   createSeries({
     seriesId,
-    dataKey: () => localProps.dataKey,
-    axisId: () => localProps.axisId,
-    stackId: () => localProps.stackId,
+    dataKey: () => defaultedProps.dataKey,
+    axisId: () => defaultedProps.axisId,
+    stackId: () => defaultedProps.stackId,
     data,
     chartContext,
   })
 
   const points = createPoints({
-    dataKey: () => localProps.dataKey,
-    axisId: () => localProps.axisId,
-    stackId: () => localProps.stackId,
+    dataKey: () => defaultedProps.dataKey,
+    axisId: () => defaultedProps.axisId,
+    stackId: () => defaultedProps.stackId,
     data,
     chartContext,
   })
 
   const baseLine = createBaseLine({
-    dataKey: () => localProps.dataKey,
-    axisId: () => localProps.axisId,
-    stackId: () => localProps.stackId,
+    dataKey: () => defaultedProps.dataKey,
+    axisId: () => defaultedProps.axisId,
+    stackId: () => defaultedProps.stackId,
     data,
     chartContext,
   })
 
   const bands = createBands({
     seriesId,
-    stackId: () => localProps.stackId,
+    stackId: () => defaultedProps.stackId,
     data,
     chartContext,
   })

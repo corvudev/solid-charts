@@ -1,0 +1,336 @@
+diff --git a/dist/index.jsx b/dist/index.jsx
+index 5c84a32..c496f7c 100644
+--- a/dist/index.jsx
++++ b/dist/index.jsx
+@@ -2,7 +2,7 @@
+ import { callEventHandler } from "@corvu/utils/dom";
+ import {
+   createMemo,
+-  splitProps
++  omit
+ } from "solid-js";
+ import {
+   DynamicButton
+@@ -14,7 +14,7 @@ import {
+   createKeyedContext,
+   useKeyedContext
+ } from "@corvu/utils/create/keyedContext";
+-var DialogContext = createContext();
++var DialogContext = createContext(null);
+ var createDialogContext = (contextId) => {
+   if (contextId === void 0) return DialogContext;
+   const context = createKeyedContext(`dialog-${contextId}`);
+@@ -38,7 +38,7 @@ var useDialogContext = (contextId) => {
+   }
+   return context;
+ };
+-var InternalDialogContext = createContext();
++var InternalDialogContext = createContext(null);
+ var createInternalDialogContext = (contextId) => {
+   if (contextId === void 0) return InternalDialogContext;
+   const context = createKeyedContext(
+@@ -69,10 +69,8 @@ var useInternalDialogContext = (contextId) => {
+ 
+ // src/Close.tsx
+ var DialogClose = (props) => {
+-  const [localProps, otherProps] = splitProps(props, [
+-    "contextId",
+-    "onClick"
+-  ]);
++  const localProps = props;
++  const otherProps = omit(props, "contextId", "onClick");
+   const context = createMemo(
+     () => useInternalDialogContext(localProps.contextId)
+   );
+@@ -91,25 +89,30 @@ var Close_default = DialogClose;
+ // src/Content.tsx
+ import { combineStyle } from "@corvu/utils/dom";
+ import {
++  createEffect as createEffect3,
+   createMemo as createMemo2,
+   Show,
+-  splitProps as splitProps2
++  omit as omit2
+ } from "solid-js";
+ import { Dynamic } from "@corvu/utils/dynamic";
+ import { mergeRefs, some } from "@corvu/utils/reactivity";
+ import { dataIf } from "@corvu/utils";
+ import Dismissible from "solid-dismissible";
+ var DialogContent = (props) => {
+-  const [localProps, otherProps] = splitProps2(props, [
+-    "forceMount",
+-    "contextId",
+-    "ref",
+-    "style"
+-  ]);
++  const localProps = props;
++  const otherProps = omit2(props, "forceMount", "contextId", "ref", "style");
+   const context = createMemo2(
+     () => useInternalDialogContext(localProps.contextId)
+   );
+-  const show = () => some(context().open, () => localProps.forceMount, context().contentPresent);
++  const show = createMemo2(
++    () => some(context().open, () => localProps.forceMount, context().contentPresent)
++  );
++  // Ref writes are only visible after a flush. Reset the ref on unmount so that
++  // reopening doesn't run the focus trap on the previous, detached element.
++  createEffect3(
++    () => show() ? context().setContentRef : null,
++    (setRef) => setRef ? () => setRef(null) : void 0
++  );
+   const enableDismissible = createMemo2(
+     () => context().open() || context().contentPresent()
+   );
+@@ -131,7 +134,7 @@ var DialogContent = (props) => {
+       {(props2) => <Show when={show()}>
+           <Dynamic
+     as="div"
+-    ref={mergeRefs(context().setContentRef, localProps.ref)}
++    ref={(element) => untrack(() => mergeRefs(context().setContentRef, localProps.ref)(element))}
+     style={combineStyle(
+       {
+         "pointer-events": props2.isLastLayer ? "auto" : void 0
+@@ -140,7 +143,7 @@ var DialogContent = (props) => {
+     )}
+     id={context().dialogId()}
+     role={context().role()}
+-    tabIndex="-1"
++    tabindex="-1"
+     aria-describedby={context().descriptionId()}
+     aria-labelledby={context().labelId()}
+     aria-modal={context().modal() ? "true" : "false"}
+@@ -158,21 +161,18 @@ var Content_default = DialogContent;
+ import {
+   createEffect,
+   createMemo as createMemo3,
+-  onCleanup,
+-  splitProps as splitProps3
++  omit as omit3
+ } from "solid-js";
+ import { Dynamic as Dynamic2 } from "@corvu/utils/dynamic";
+ var DialogDescription = (props) => {
+-  const [localProps, otherProps] = splitProps3(props, [
+-    "contextId"
+-  ]);
++  const localProps = props;
++  const otherProps = omit3(props, "contextId");
+   const context = createMemo3(
+     () => useInternalDialogContext(localProps.contextId)
+   );
+-  createEffect(() => {
+-    const _context = context();
++  createEffect(context, (_context) => {
+     _context.registerDescriptionId();
+-    onCleanup(() => _context.unregisterDescriptionId());
++    return () => _context.unregisterDescriptionId();
+   });
+   return <Dynamic2
+     as="p"
+@@ -187,21 +187,18 @@ var Description_default = DialogDescription;
+ import {
+   createEffect as createEffect2,
+   createMemo as createMemo4,
+-  onCleanup as onCleanup2,
+-  splitProps as splitProps4
++  omit as omit4
+ } from "solid-js";
+ import { Dynamic as Dynamic3 } from "@corvu/utils/dynamic";
+ var DialogLabel = (props) => {
+-  const [localProps, otherProps] = splitProps4(props, [
+-    "contextId"
+-  ]);
++  const localProps = props;
++  const otherProps = omit4(props, "contextId");
+   const context = createMemo4(
+     () => useInternalDialogContext(localProps.contextId)
+   );
+-  createEffect2(() => {
+-    const _context = context();
++  createEffect2(context, (_context) => {
+     _context.registerLabelId();
+-    onCleanup2(() => _context.unregisterLabelId());
++    return () => _context.unregisterLabelId();
+   });
+   return <Dynamic3
+     as="h2"
+@@ -215,28 +212,31 @@ var Label_default = DialogLabel;
+ // src/Overlay.tsx
+ import { combineStyle as combineStyle2 } from "@corvu/utils/dom";
+ import {
++  createEffect as createEffect4,
+   createMemo as createMemo5,
+   Show as Show2,
+-  splitProps as splitProps5
++  omit as omit5
+ } from "solid-js";
+ import { Dynamic as Dynamic4 } from "@corvu/utils/dynamic";
+ import { mergeRefs as mergeRefs2, some as some2 } from "@corvu/utils/reactivity";
+ import { dataIf as dataIf2 } from "@corvu/utils";
+ var DialogOverlay = (props) => {
+-  const [localProps, otherProps] = splitProps5(props, [
+-    "forceMount",
+-    "contextId",
+-    "ref",
+-    "style"
+-  ]);
++  const localProps = props;
++  const otherProps = omit5(props, "forceMount", "contextId", "ref", "style");
+   const context = createMemo5(
+     () => useInternalDialogContext(localProps.contextId)
+   );
+-  const show = () => some2(context().open, () => localProps.forceMount, context().overlayPresent);
++  const show = createMemo5(
++    () => some2(context().open, () => localProps.forceMount, context().overlayPresent)
++  );
++  createEffect4(
++    () => show() ? context().setOverlayRef : null,
++    (setRef) => setRef ? () => setRef(null) : void 0
++  );
+   return <Show2 when={show()}>
+       <Dynamic4
+     as="div"
+-    ref={mergeRefs2(context().setOverlayRef, localProps.ref)}
++    ref={(element) => untrack(() => mergeRefs2(context().setOverlayRef, localProps.ref)(element))}
+     style={combineStyle2(
+       {
+         "pointer-events": "auto"
+@@ -254,14 +254,12 @@ var DialogOverlay = (props) => {
+ var Overlay_default = DialogOverlay;
+ 
+ // src/Portal.tsx
+-import { createMemo as createMemo6, Show as Show3, splitProps as splitProps6 } from "solid-js";
+-import { Portal } from "solid-js/web";
++import { createMemo as createMemo6, Show as Show3, omit as omit6 } from "solid-js";
++import { Portal } from "@solidjs/web";
+ import { some as some3 } from "@corvu/utils/reactivity";
+ var DialogPortal = (props) => {
+-  const [localProps, otherProps] = splitProps6(props, [
+-    "forceMount",
+-    "contextId"
+-  ]);
++  const localProps = props;
++  const otherProps = omit6(props, "forceMount", "contextId");
+   const context = createMemo6(
+     () => useInternalDialogContext(localProps.contextId)
+   );
+@@ -282,7 +280,7 @@ import {
+   createMemo as createMemo7,
+   createSignal,
+   createUniqueId,
+-  mergeProps,
++  merge as mergeProps,
+   untrack
+ } from "solid-js";
+ import { access } from "@corvu/utils/reactivity";
+@@ -319,14 +317,16 @@ var DialogRoot = (props) => {
+   );
+   const [open, setOpen] = createControllableSignal({
+     value: () => defaultedProps.open,
+-    initialValue: defaultedProps.initialOpen,
+-    onChange: defaultedProps.onOpenChange
++    initialValue: untrack(() => defaultedProps.initialOpen),
++    onChange: (open2) => defaultedProps.onOpenChange?.(open2)
+   });
++  const fallbackLabelId = createUniqueId();
++  const fallbackDescriptionId = createUniqueId();
+   const [labelId, registerLabelId, unregisterLabelId] = createRegister({
+-    value: () => defaultedProps.labelId ?? createUniqueId()
++    value: () => defaultedProps.labelId ?? fallbackLabelId
+   });
+   const [descriptionId, registerDescriptionId, unregisterDescriptionId] = createRegister({
+-    value: () => defaultedProps.descriptionId ?? createUniqueId()
++    value: () => defaultedProps.descriptionId ?? fallbackDescriptionId
+   });
+   const [triggerRef, setTriggerRef] = createSignal(null);
+   const [contentRef, setContentRef] = createSignal(null);
+@@ -359,8 +359,12 @@ var DialogRoot = (props) => {
+     initialFocusElement: () => defaultedProps.initialFocusEl ?? null,
+     restoreFocus: () => defaultedProps.restoreFocus,
+     finalFocusElement: () => defaultedProps.finalFocusEl ?? null,
+-    onFinalFocus: defaultedProps.onFinalFocus,
+-    onInitialFocus: defaultedProps.onInitialFocus
++    get onFinalFocus() {
++      return defaultedProps.onFinalFocus;
++    },
++    get onInitialFocus() {
++      return defaultedProps.onInitialFocus;
++    }
+   });
+   createPreventScroll({
+     element: contentRef,
+@@ -462,7 +466,7 @@ var DialogRoot = (props) => {
+     const InternalDialogContext2 = createInternalDialogContext(
+       defaultedProps.contextId
+     );
+-    return <DialogContext2.Provider
++    return <DialogContext2
+       value={{
+         role: () => defaultedProps.role,
+         open,
+@@ -492,19 +496,19 @@ var DialogRoot = (props) => {
+         descriptionId
+       }}
+     >
+-        <InternalDialogContext2.Provider
++        <InternalDialogContext2
+       value={{
+         role: () => defaultedProps.role,
+         open,
+         setOpen,
+         modal: () => defaultedProps.modal,
+         closeOnEscapeKeyDown: () => defaultedProps.closeOnEscapeKeyDown,
+-        onEscapeKeyDown: defaultedProps.onEscapeKeyDown,
++        onEscapeKeyDown: (event) => defaultedProps.onEscapeKeyDown?.(event),
+         closeOnOutsideFocus: () => access(defaultedProps.closeOnOutsideFocus),
+         closeOnOutsidePointer: () => access(defaultedProps.closeOnOutsidePointer),
+         closeOnOutsidePointerStrategy: () => defaultedProps.closeOnOutsidePointerStrategy,
+-        onOutsideFocus: defaultedProps.onOutsideFocus,
+-        onOutsidePointer: defaultedProps.onOutsidePointer,
++        onOutsideFocus: (event) => defaultedProps.onOutsideFocus?.(event),
++        onOutsidePointer: (event) => defaultedProps.onOutsidePointer?.(event),
+         noOutsidePointerEvents: () => access(defaultedProps.noOutsidePointerEvents),
+         preventScroll: () => access(defaultedProps.preventScroll),
+         hideScrollbar: () => defaultedProps.hideScrollbar,
+@@ -534,8 +538,8 @@ var DialogRoot = (props) => {
+       }}
+     >
+           {untrack(() => resolveChildren())}
+-        </InternalDialogContext2.Provider>
+-      </DialogContext2.Provider>;
++        </InternalDialogContext2>
++      </DialogContext2>;
+   });
+   return memoizedDialogRoot;
+ };
+@@ -545,7 +549,7 @@ var Root_default = DialogRoot;
+ import { callEventHandler as callEventHandler2 } from "@corvu/utils/dom";
+ import {
+   createMemo as createMemo8,
+-  splitProps as splitProps7
++  omit as omit7
+ } from "solid-js";
+ import {
+   DynamicButton as DynamicButton2
+@@ -553,11 +557,8 @@ import {
+ import { dataIf as dataIf3 } from "@corvu/utils";
+ import { mergeRefs as mergeRefs3 } from "@corvu/utils/reactivity";
+ var DialogTrigger = (props) => {
+-  const [localProps, otherProps] = splitProps7(props, [
+-    "contextId",
+-    "ref",
+-    "onClick"
+-  ]);
++  const localProps = props;
++  const otherProps = omit7(props, "contextId", "ref", "onClick");
+   const context = createMemo8(
+     () => useInternalDialogContext(localProps.contextId)
+   );
+@@ -565,7 +566,7 @@ var DialogTrigger = (props) => {
+     !callEventHandler2(localProps.onClick, e) && context().setOpen((open) => !open);
+   };
+   return <DynamicButton2
+-    ref={mergeRefs3(context().setTriggerRef, localProps.ref)}
++    ref={(element) => untrack(() => mergeRefs3(context().setTriggerRef, localProps.ref)(element))}
+     onClick={onClick}
+     aria-controls={context().dialogId()}
+     aria-expanded={context().open() ? "true" : "false"}

@@ -1,0 +1,207 @@
+diff --git a/dist/chunk/U42ECMND.jsx b/dist/chunk/U42ECMND.jsx
+index ac033f3..2690362 100644
+--- a/dist/chunk/U42ECMND.jsx
++++ b/dist/chunk/U42ECMND.jsx
+@@ -7,7 +7,7 @@ var chain = (callbacks) => {
+   };
+ };
+ var mergeRefs = (...refs) => {
+-  return chain(refs);
++  return (element) => chain(refs.flat(Infinity))(element);
+ };
+ var some = (...signals) => {
+   return signals.some((signal) => !!signal());
+diff --git a/dist/chunk/UKBPAEF5.jsx b/dist/chunk/UKBPAEF5.jsx
+index 3bb85a3..ed98b36 100644
+--- a/dist/chunk/UKBPAEF5.jsx
++++ b/dist/chunk/UKBPAEF5.jsx
+@@ -12,19 +12,19 @@ import {
+ import {
+   createMemo as createMemo2,
+   createSignal,
+-  splitProps as splitProps2
++  omit as omit2
+ } from "solid-js";
+ 
+ // src/dynamic/Dynamic.tsx
+ import {
+   createMemo,
+-  splitProps,
++  omit,
+   untrack
+ } from "solid-js";
+-import { Dynamic as SolidDynamic } from "solid-js/web";
++import { Dynamic as SolidDynamic } from "@solidjs/web";
+ var Dynamic = (props) => {
+-  const [localProps, otherProps] = splitProps(props, ["as"]);
+-  const cached = createMemo(() => localProps.as ?? "div");
++  const otherProps = omit(props, "as");
++  const cached = createMemo(() => props.as ?? "div");
+   const memoizedDynamic = createMemo(() => {
+     const component = cached();
+     switch (typeof component) {
+@@ -41,20 +41,17 @@ var Dynamic_default = Dynamic;
+ // src/dynamic/DynamicButton.tsx
+ var DynamicButton = (props) => {
+   const [ref, setRef] = createSignal(null);
+-  const [localProps, otherProps] = splitProps2(
+-    props,
+-    ["ref", "type"]
+-  );
++  const otherProps = omit2(props, "ref", "type");
+   const tagName = tagName_default({
+     element: ref,
+     fallback: "button"
+   });
+   const memoizedIsButton = createMemo2(() => {
+-    return isButton(tagName(), localProps.type);
++    return isButton(tagName(), props.type);
+   });
+   return <Dynamic_default
+     as="button"
+-    ref={mergeRefs(setRef, localProps.ref)}
++    ref={(element) => untrack(() => mergeRefs(setRef, props.ref)(element))}
+     type={memoizedIsButton() ? "button" : void 0}
+     role={!memoizedIsButton() ? "button" : void 0}
+     {...otherProps}
+diff --git a/dist/create/controllableSignal.jsx b/dist/create/controllableSignal.jsx
+index 5a6216e..7dbc313 100644
+--- a/dist/create/controllableSignal.jsx
++++ b/dist/create/controllableSignal.jsx
+@@ -11,16 +11,20 @@ function createControllableSignal(props) {
+   const value = () => isControlled() ? props.value?.() : uncontrolledSignal();
+   const setValue = (next) => {
+     return untrack(() => {
++      let prevValue;
+       let nextValue;
+-      if (typeof next === "function") {
+-        nextValue = next(value());
++      const resolve = (prev) => {
++        prevValue = prev;
++        nextValue = typeof next === "function" ? next(prev) : next;
++        return nextValue;
++      };
++      if (isControlled()) {
++        resolve(props.value());
+       } else {
+-        nextValue = next;
++        // Reads lag behind writes until the next flush, the updater doesn't.
++        setUncontrolledSignal(resolve);
+       }
+-      if (!Object.is(nextValue, value())) {
+-        if (!isControlled()) {
+-          setUncontrolledSignal(nextValue);
+-        }
++      if (!Object.is(nextValue, prevValue)) {
+         props.onChange?.(nextValue);
+       }
+       return nextValue;
+diff --git a/dist/create/keyedContext.jsx b/dist/create/keyedContext.jsx
+index 064d8a6..1757d18 100644
+--- a/dist/create/keyedContext.jsx
++++ b/dist/create/keyedContext.jsx
+@@ -1,7 +1,7 @@
+ // src/create/keyedContext.ts
+ import { createContext, useContext } from "solid-js";
+ var keyedContexts = /* @__PURE__ */ new Map();
+-var createKeyedContext = (key, defaultValue) => {
++var createKeyedContext = (key, defaultValue = null) => {
+   if (keyedContexts.has(key)) {
+     return keyedContexts.get(key);
+   }
+diff --git a/dist/create/register.jsx b/dist/create/register.jsx
+index 8079c2e..a0f4913 100644
+--- a/dist/create/register.jsx
++++ b/dist/create/register.jsx
+@@ -3,16 +3,16 @@ import {
+ } from "../chunk/U42ECMND.jsx";
+ 
+ // src/create/register.ts
+-import { createMemo, createSignal, mergeProps } from "solid-js";
++import { createMemo, createSignal, merge, untrack } from "solid-js";
+ var createRegister = (props) => {
+-  const defaultedProps = mergeProps(
++  const defaultedProps = merge(
+     {
+       initialRegistered: false
+     },
+     props
+   );
+   const [isRegistered, setIsRegistered] = createSignal(
+-    defaultedProps.initialRegistered
++    untrack(() => defaultedProps.initialRegistered)
+   );
+   const registerable = createMemo(() => {
+     if (!isRegistered()) return void 0;
+diff --git a/dist/create/size.jsx b/dist/create/size.jsx
+index ce899a2..82c3828 100644
+--- a/dist/create/size.jsx
++++ b/dist/create/size.jsx
+@@ -3,24 +3,20 @@ import {
+ } from "../chunk/U42ECMND.jsx";
+ 
+ // src/create/size.ts
+-import { createEffect, createSignal, onCleanup } from "solid-js";
++import { createEffect, createSignal } from "solid-js";
+ var createSize = (props) => {
+   const [size, setSize] = createSignal(0);
+-  createEffect(() => {
+-    const element = access(props.element);
++  createEffect(() => [access(props.element), access(props.dimension)], ([element, dimension]) => {
+     if (!element) return;
+-    syncSize(element);
+-    const observer = new ResizeObserver(resizeObserverCallback);
++    syncSize(element, dimension);
++    const observer = new ResizeObserver(() => syncSize(element, dimension));
+     observer.observe(element);
+-    onCleanup(() => {
++    return () => {
+       observer.disconnect();
+-    });
++    };
+   });
+-  const resizeObserverCallback = ([entry]) => {
+-    syncSize(entry.target);
+-  };
+-  const syncSize = (element) => {
+-    switch (access(props.dimension)) {
++  const syncSize = (element, dimension) => {
++    switch (dimension) {
+       case "width":
+         setSize(element.offsetWidth);
+         break;
+diff --git a/dist/create/style.jsx b/dist/create/style.jsx
+index eac58be..9e6d8ad 100644
+--- a/dist/create/style.jsx
++++ b/dist/create/style.jsx
+@@ -3,10 +3,9 @@ import {
+ } from "../chunk/U42ECMND.jsx";
+ 
+ // src/create/style.ts
+-import { createEffect, onCleanup } from "solid-js";
+ var activeStyles = /* @__PURE__ */ new Map();
++// Called from the apply phase of an effect, returns the cleanup function.
+ var createStyle = (props) => {
+-  createEffect(() => {
+     const style = access(props.style) ?? {};
+     const properties = access(props.properties) ?? [];
+     const originalStyles = {};
+@@ -27,7 +26,7 @@ var createStyle = (props) => {
+     for (const property of properties) {
+       props.element.style.setProperty(property.key, property.value);
+     }
+-    onCleanup(() => {
++    return () => {
+       const activeStyle2 = activeStyles.get(props.key);
+       if (!activeStyle2) return;
+       if (activeStyle2.activeCount !== 1) {
+@@ -45,8 +44,7 @@ var createStyle = (props) => {
+         props.element.removeAttribute("style");
+       }
+       props.cleanup?.();
+-    });
+-  });
++    };
+ };
+ var style_default = createStyle;
+ export {

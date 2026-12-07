@@ -89,7 +89,7 @@ export type ChartContextType = {
   ) => number
 }
 
-export const ChartContext = createContext<ChartContextType>()
+export const ChartContext = createContext<ChartContextType | null>(null)
 
 export const useChartContext = () => {
   const context = useContext(ChartContext)

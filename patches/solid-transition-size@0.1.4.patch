@@ -1,0 +1,85 @@
+diff --git a/dist/index.jsx b/dist/index.jsx
+index 452b7dc..9c4a40c 100644
+--- a/dist/index.jsx
++++ b/dist/index.jsx
+@@ -1,15 +1,14 @@
+ // src/transitionSize.ts
+ import { access } from "@corvu/utils/reactivity";
+ import {
+-  batch,
+   createEffect,
+   createSignal,
+-  mergeProps,
+-  onCleanup
++  merge,
++  untrack
+ } from "solid-js";
+ import { afterPaint } from "@corvu/utils/dom";
+ function createTransitionSize(props) {
+-  const defaultedProps = mergeProps(
++  const defaultedProps = merge(
+     {
+       enabled: true,
+       dimension: "both"
+@@ -21,16 +20,17 @@ function createTransitionSize(props) {
+   let startSize = null;
+   createEffect(() => {
+     const element = access(defaultedProps.element);
+-    const enabled = access(defaultedProps.enabled);
+-    if (!element || !enabled) return;
++    return access(defaultedProps.enabled) ? element : null;
++  }, (element) => {
++    if (!element) return;
+     const observer = new ResizeObserver(resizeObserverCallback);
+     observer.observe(element);
+     element.addEventListener("transitionend", reset);
+-    onCleanup(() => {
++    return () => {
+       observer.disconnect();
+       element.removeEventListener("transitionend", reset);
+-      reset();
+-    });
++      untrack(reset);
++    };
+   });
+   const resizeObserverCallback = ([entry]) => {
+     if (transitioning()) return;
+@@ -44,10 +44,8 @@ function createTransitionSize(props) {
+       if (!startSize) {
+         startSize = currentSize;
+       } else if (startSize[0] !== currentSize[0] && startSize[1] !== currentSize[1]) {
+-        batch(() => {
+-          setTransitionSize(startSize);
+-          setTransitioning(true);
+-        });
++        setTransitionSize(startSize);
++        setTransitioning(true);
+         afterPaint(() => {
+           setTransitionSize(currentSize);
+           const transitionDuration = parseFloat(
+@@ -62,10 +60,8 @@ function createTransitionSize(props) {
+       if (!startSize) {
+         startSize = currentSize;
+       } else if (getSizeOfDimension(dimension, startSize) !== getSizeOfDimension(dimension, currentSize)) {
+-        batch(() => {
+-          setTransitionSize(getSizeOfDimension(dimension, startSize));
+-          setTransitioning(true);
+-        });
++        setTransitionSize(getSizeOfDimension(dimension, startSize));
++        setTransitioning(true);
+         afterPaint(() => {
+           setTransitionSize(getSizeOfDimension(dimension, currentSize));
+           const transitionDuration = parseFloat(
+@@ -86,10 +82,8 @@ function createTransitionSize(props) {
+     } else {
+       startSize = null;
+     }
+-    batch(() => {
+-      setTransitioning(false);
+-      setTransitionSize(null);
+-    });
++    setTransitioning(false);
++    setTransitionSize(null);
+   };
+   return {
+     transitioning,

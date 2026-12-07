@@ -1,3 +1,5 @@
+import type { ComponentProps } from '@solidjs/web'
+import { withDefaults } from '@src/lib/props'
 import type { OverrideProps } from '@src/lib/types'
 import { pointDefined } from '@src/lib/utils'
 import {
@@ -8,12 +10,7 @@ import {
   curveLinear,
   line,
 } from 'd3-shape'
-import {
-  type ComponentProps,
-  createMemo,
-  mergeProps,
-  splitProps,
-} from 'solid-js'
+import { createMemo, omit } from 'solid-js'
 
 export type CurveProps = OverrideProps<
   Omit<ComponentProps<'path'>, 'd'>,
@@ -26,27 +23,27 @@ export type CurveProps = OverrideProps<
 >
 
 const Curve = (props: CurveProps) => {
-  const defaultedProps = mergeProps(
+  const defaultedProps = withDefaults(
     {
-      baseLine: null,
       curve: curveLinear,
       connectNulls: false,
     },
     props,
   )
-  const [localProps, otherProps] = splitProps(defaultedProps, [
+  const otherProps = omit(
+    defaultedProps,
     'points',
     'curve',
     'baseLine',
     'connectNulls',
-  ])
+  )
 
   const path = createMemo(() =>
     getPath(
-      localProps.curve,
-      localProps.points,
-      localProps.baseLine,
-      localProps.connectNulls,
+      defaultedProps.curve,
+      defaultedProps.points,
+      defaultedProps.baseLine ?? null,
+      defaultedProps.connectNulls,
     ),
   )
 

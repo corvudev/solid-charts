@@ -17,7 +17,8 @@
     "lint:fix": "turbo run lint:fix",
     "preview:charts": "turbo run preview --filter=@solid-charts/dev",
     "preview:docs": "turbo run preview --filter=@solid-charts/docs",
-    "rp": "release-please"
+    "rp": "release-please",
+    "test": "turbo run test"
   },
   "devDependencies": {
     "@biomejs/biome": "^1.9.4",

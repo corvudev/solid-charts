@@ -1,16 +1,11 @@
-import { createWritableMemo } from '@solid-primitives/memo'
+import type { JSX } from '@solidjs/web'
 import { AxisContext } from '@src/axis/context'
 import { useChartContext } from '@src/components/context'
 import createScale, { type ScaleType } from '@src/lib/createScale'
 import createTicks from '@src/lib/createTicks'
+import { withDefaults } from '@src/lib/props'
 import { accessData } from '@src/lib/utils'
-import {
-  type JSX,
-  createEffect,
-  createMemo,
-  mergeProps,
-  onCleanup,
-} from 'solid-js'
+import { createEffect, createMemo, createSignal } from 'solid-js'
 
 export type AxisProps = {
   /**
@@ -69,9 +64,13 @@ export type { ScaleType }
 
 /** Context provider for axis components. */
 const Axis = (props: AxisProps) => {
-  const defaultedProps = mergeProps(
+  const defaultedProps = withDefaults(
     {
-      type: props.axis === 'x' ? ('categorial' as const) : ('linear' as const),
+      get type() {
+        return props.axis === 'x'
+          ? ('categorial' as const)
+          : ('linear' as const)
+      },
       axisId: '0',
       tickCount: 5,
       axisRange: 'auto' as const,
@@ -84,17 +83,17 @@ const Axis = (props: AxisProps) => {
     return accessData(chartContext.data(), defaultedProps.dataKey)
   })
 
-  createEffect(() => {
-    const axisRange = defaultedProps.axisRange
-    if (axisRange === 'auto') return
-    chartContext.registerAxis(defaultedProps.axisId, {
-      type: 'user',
-      range: axisRange,
-    })
-    onCleanup(() =>
-      chartContext.unregisterAxis(defaultedProps.axisId, { type: 'user' }),
-    )
-  })
+  createEffect(
+    () => ({
+      axisId: defaultedProps.axisId,
+      range: defaultedProps.axisRange,
+    }),
+    ({ axisId, range }) => {
+      if (range === 'auto') return
+      chartContext.registerAxis(axisId, { type: 'user', range })
+      return () => chartContext.unregisterAxis(axisId, { type: 'user' })
+    },
+  )
 
   const scale = createScale({
     axis: () => defaultedProps.axis,
@@ -110,10 +109,10 @@ const Axis = (props: AxisProps) => {
     tickValues: () => defaultedProps.tickValues,
   })
 
-  const [labelTicks, setLabelTicks] = createWritableMemo(() => ticks())
+  const [labelTicks, setLabelTicks] = createSignal<any[]>(() => ticks())
 
   return (
-    <AxisContext.Provider
+    <AxisContext
       value={{
         axis: () => defaultedProps.axis,
         position: () => defaultedProps.position,
@@ -124,7 +123,7 @@ const Axis = (props: AxisProps) => {
       }}
     >
       {defaultedProps.children}
-    </AxisContext.Provider>
+    </AxisContext>
   )
 }
 

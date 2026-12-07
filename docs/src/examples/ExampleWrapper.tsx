@@ -1,5 +1,6 @@
+import type { JSX } from '@solidjs/web'
 import clsx from 'clsx'
-import { type FlowComponent, For, type JSX, Show, createSignal } from 'solid-js'
+import { type FlowComponent, For, Show, createSignal } from 'solid-js'
 
 type CodeSnippets = {
   name: string

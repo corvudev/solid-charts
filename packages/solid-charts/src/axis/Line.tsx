@@ -1,6 +1,7 @@
+import type { ComponentProps } from '@solidjs/web'
 import { useAxisContext } from '@src/axis/context'
 import { useChartContext } from '@src/components/context'
-import { type ComponentProps, mergeProps } from 'solid-js'
+import { withDefaults } from '@src/lib/props'
 
 export type LineProps = Omit<ComponentProps<'line'>, 'x1' | 'y1' | 'x2' | 'y2'>
 
@@ -9,7 +10,7 @@ export type LineProps = Omit<ComponentProps<'line'>, 'x1' | 'y1' | 'x2' | 'y2'>
  * @data `data-sc-axis-line` - Present on every axis line element.
  */
 const Line = (props: LineProps) => {
-  const defaultedProps = mergeProps(
+  const defaultedProps = withDefaults(
     {
       stroke: 'currentColor',
       'stroke-width': 1,

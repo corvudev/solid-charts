@@ -1,5 +1,4 @@
-import type { ComponentProps } from 'solid-js'
-import { assign } from 'solid-js/web'
+import { type ComponentProps, assign } from '@solidjs/web'
 
 const ALPHABET = 'abcdefghijklmnopqrstuvwxyz '
 
@@ -43,7 +42,8 @@ const getAverageCharSize = (
     'http://www.w3.org/2000/svg',
     'text',
   )
-  assign(textElement, propsCopy, true, true)
+  // Skip children and ref, they belong to the rendered labels
+  assign(textElement, propsCopy, true, {}, true)
   textElement.textContent = ALPHABET
   textElement.style.visibility = 'hidden'
   parentRef.appendChild(textElement)

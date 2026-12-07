@@ -30,9 +30,7 @@ export default defineConfig({
   },
   site: 'https://solidcharts.dev',
   trailingSlash: 'always',
-  experimental: {
-    preserveScriptOrder: true,
-  },
+  compressHTML: true,
   vite: {
     plugins: [tailwind()],
   },

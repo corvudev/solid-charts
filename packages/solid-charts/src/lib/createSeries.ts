@@ -1,5 +1,5 @@
 import type { ChartContextType } from '@src/components/context'
-import { type Accessor, createEffect, onCleanup } from 'solid-js'
+import { type Accessor, createEffect } from 'solid-js'
 
 const createSeries = (props: {
   seriesId: string
@@ -9,26 +9,21 @@ const createSeries = (props: {
   data: Accessor<number[]>
   chartContext: ChartContextType
 }) => {
-  createEffect(() => {
-    const stackId = props.stackId()
-    if (!stackId) return
+  createEffect(
+    () => ({
+      stackId: props.stackId(),
+      dataKey: props.dataKey() ?? '',
+      data: props.data(),
+    }),
+    ({ stackId, dataKey, data }) => {
+      if (!stackId) return
+      const { seriesId, chartContext } = props
+      chartContext.registerStack(stackId, dataKey, seriesId, data)
+      return () => chartContext.unregisterStack(stackId, dataKey, seriesId)
+    },
+  )
 
-    props.chartContext.registerStack(
-      stackId,
-      props.dataKey() ?? '',
-      props.seriesId,
-      props.data(),
-    )
-    onCleanup(() =>
-      props.chartContext.unregisterStack(
-        stackId,
-        props.dataKey() ?? '',
-        props.seriesId,
-      ),
-    )
-  })
-
-  createEffect(() => {
+  const domain = () => {
     const stackId = props.stackId()
     const stack =
       stackId !== undefined && props.chartContext.stacks().get(stackId)
@@ -56,19 +51,18 @@ const createSeries = (props: {
     }
     max = max ?? Math.max(...data)
 
-    props.chartContext.registerAxis(props.axisId(), {
-      type: 'series',
-      seriesId: props.seriesId,
-      min,
-      max,
-    })
-    onCleanup(() =>
-      props.chartContext.unregisterAxis(props.axisId(), {
-        type: 'series',
-        seriesId: props.seriesId,
-      }),
-    )
-  })
+    return { min, max }
+  }
+
+  createEffect(
+    () => ({ axisId: props.axisId(), ...domain() }),
+    ({ axisId, min, max }) => {
+      const { seriesId, chartContext } = props
+      chartContext.registerAxis(axisId, { type: 'series', seriesId, min, max })
+      return () =>
+        chartContext.unregisterAxis(axisId, { type: 'series', seriesId })
+    },
+  )
 }
 
 export default createSeries

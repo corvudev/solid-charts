@@ -1,17 +1,13 @@
+import type { ComponentProps } from '@solidjs/web'
 import { useChartContext } from '@src/components/context'
 import createPoints from '@src/lib/createPoints'
 import createSeries from '@src/lib/createSeries'
+import { withDefaults } from '@src/lib/props'
 import type { OverrideProps } from '@src/lib/types'
 import { accessData } from '@src/lib/utils'
 import Curve from '@src/shapes/Curve'
 import type { CurveFactory } from 'd3-shape'
-import {
-  type ComponentProps,
-  createMemo,
-  createUniqueId,
-  mergeProps,
-  splitProps,
-} from 'solid-js'
+import { createMemo, createUniqueId, omit } from 'solid-js'
 
 export type LineProps = OverrideProps<
   Omit<ComponentProps<'path'>, 'd'>,
@@ -47,7 +43,7 @@ export type LineProps = OverrideProps<
 const Line = (props: LineProps) => {
   const seriesId = createUniqueId()
 
-  const defaultedProps = mergeProps(
+  const defaultedProps = withDefaults(
     {
       axisId: '0',
       stroke: 'currentColor',
@@ -56,31 +52,27 @@ const Line = (props: LineProps) => {
     props,
   )
 
-  const [localProps, otherProps] = splitProps(defaultedProps, [
-    'dataKey',
-    'axisId',
-    'stackId',
-  ])
+  const otherProps = omit(defaultedProps, 'dataKey', 'axisId', 'stackId')
 
   const chartContext = useChartContext()
 
   const data = createMemo(() =>
-    accessData<number>(chartContext.data(), localProps.dataKey),
+    accessData<number>(chartContext.data(), defaultedProps.dataKey),
   )
 
   createSeries({
     seriesId,
-    dataKey: () => localProps.dataKey,
-    axisId: () => localProps.axisId,
-    stackId: () => localProps.stackId,
+    dataKey: () => defaultedProps.dataKey,
+    axisId: () => defaultedProps.axisId,
+    stackId: () => defaultedProps.stackId,
     data,
     chartContext,
   })
 
   const points = createPoints({
-    dataKey: () => localProps.dataKey,
-    axisId: () => localProps.axisId,
-    stackId: () => localProps.stackId,
+    dataKey: () => defaultedProps.dataKey,
+    axisId: () => defaultedProps.axisId,
+    stackId: () => defaultedProps.stackId,
     data,
     chartContext,
   })

@@ -1,0 +1,376 @@
+diff --git a/dist/index.jsx b/dist/index.jsx
+index fa3ca91..1b2f06e 100644
+--- a/dist/index.jsx
++++ b/dist/index.jsx
+@@ -12,11 +12,11 @@ var Close_default = DrawerClose;
+ // src/Content.tsx
+ import { dataIf } from "@corvu/utils";
+ import {
+-  batch,
+   createEffect,
+   createMemo,
+-  onCleanup,
+-  splitProps
++  flush,
++  omit,
++  untrack
+ } from "solid-js";
+ 
+ // src/lib.ts
+@@ -102,7 +102,7 @@ import {
+   createKeyedContext,
+   useKeyedContext
+ } from "@corvu/utils/create/keyedContext";
+-var DrawerContext = createContext();
++var DrawerContext = createContext(null);
+ var createDrawerContext = (contextId) => {
+   if (contextId === void 0) return DrawerContext;
+   const context = createKeyedContext(`drawer-${contextId}`);
+@@ -126,7 +126,7 @@ var useDrawerContext = (contextId) => {
+   }
+   return context;
+ };
+-var InternalDrawerContext = createContext();
++var InternalDrawerContext = createContext(null);
+ var createInternalDrawerContext = (contextId) => {
+   if (contextId === void 0) return InternalDrawerContext;
+   const context = createKeyedContext(
+@@ -157,10 +157,8 @@ var useInternalDrawerContext = (contextId) => {
+ 
+ // src/Content.tsx
+ var DrawerContent = (props) => {
+-  const [localProps, otherProps] = splitProps(props, [
+-    "contextId",
+-    "style"
+-  ]);
++  const localProps = props;
++  const otherProps = omit(props, "contextId", "style");
+   let pointerDown = false;
+   let dragStartPos = null;
+   let currentPointerStart = [0, 0];
+@@ -214,24 +212,24 @@ var DrawerContent = (props) => {
+     }
+     return void 0;
+   });
+-  createEffect(() => {
+-    if (!dialogContext().open()) return;
++  createEffect(() => dialogContext().open(), (open) => {
++    if (!open) return;
+     document.addEventListener("pointermove", onPointerMove);
+     document.addEventListener("touchmove", onTouchMove);
+     document.addEventListener("pointerup", onPointerUp);
+     document.addEventListener("touchend", onTouchEnd);
+     document.addEventListener("contextmenu", onUp);
+-    onCleanup(() => {
++    return () => {
+       document.removeEventListener("pointermove", onPointerMove);
+       document.removeEventListener("touchmove", onTouchMove);
+       document.removeEventListener("pointerup", onPointerUp);
+       document.removeEventListener("touchend", onTouchEnd);
+       document.removeEventListener("contextmenu", onUp);
+-    });
++    };
+   });
+-  createEffect(() => {
+-    if (drawerContext().transitionState() === "closing") {
+-      drawerContext().setIsDragging(false);
++  createEffect(() => drawerContext().transitionState(), (transitionState) => {
++    if (transitionState === "closing") {
++      untrack(drawerContext).setIsDragging(false);
+     }
+   });
+   const onPointerDown = (event) => {
+@@ -296,10 +294,8 @@ var DrawerContent = (props) => {
+       }
+       cachedMoveTimestamp = /* @__PURE__ */ new Date();
+       cachedTranslate = drawerContext().translate();
+-      batch(() => {
+-        drawerContext().setIsDragging(true);
+-        drawerContext().setTransitionState(null);
+-      });
++      drawerContext().setIsDragging(true);
++      drawerContext().setTransitionState(null);
+     }
+     let delta;
+     switch (drawerContext().side()) {
+@@ -346,24 +342,22 @@ var DrawerContent = (props) => {
+       translateWithVelocity,
+       drawerContext().allowSkippingSnapPoints()
+     );
+-    batch(() => {
+-      drawerContext().setTransitionState("snapping");
+-      drawerContext().setIsDragging(false);
+-    });
+-    batch(() => {
+-      drawerContext().setActiveSnapPoint(closestSnapPoint.value);
+-      if (closestSnapPoint.offset === drawerContext().drawerSize()) {
+-        dialogContext().setOpen(false);
+-      } else {
+-        drawerContext().setTranslate(closestSnapPoint.offset);
+-        const transitionDuration = parseFloat(
+-          drawerContext().drawerStyles().transitionDuration
+-        );
+-        if (transitionDuration === 0) {
+-          drawerContext().setTransitionState(null);
+-        }
++    drawerContext().setTransitionState("snapping");
++    drawerContext().setIsDragging(false);
++    // The transition styles have to be in the DOM before they are measured.
++    flush();
++    drawerContext().setActiveSnapPoint(closestSnapPoint.value);
++    if (closestSnapPoint.offset === drawerContext().drawerSize()) {
++      dialogContext().setOpen(false);
++    } else {
++      drawerContext().setTranslate(closestSnapPoint.offset);
++      const transitionDuration = parseFloat(
++        drawerContext().drawerStyles()?.transitionDuration
++      );
++      if (transitionDuration === 0) {
++        drawerContext().setTransitionState(null);
+       }
+-    });
++    }
+   };
+   return <Dialog2.Content
+     contextId={localProps.contextId}
+@@ -383,14 +377,12 @@ var DrawerContent = (props) => {
+     }}
+     onTransitionEnd={(e) => {
+       if (e.target !== dialogContext().contentRef()) return;
+-      batch(() => {
+-        if (drawerContext().transitionState() === "closing") {
+-          drawerContext().closeDrawer();
+-        }
+-        if (drawerContext().transitionState() !== "resizing") {
+-          drawerContext().setTransitionState(null);
+-        }
+-      });
++      if (drawerContext().transitionState() === "closing") {
++        drawerContext().closeDrawer();
++      }
++      if (drawerContext().transitionState() !== "resizing") {
++        drawerContext().setTransitionState(null);
++      }
+     }}
+     data-side={drawerContext().side()}
+     data-opening={dataIf(drawerContext().transitionState() === "opening")}
+@@ -436,14 +428,13 @@ var Label_default = DrawerLabel;
+ // src/Overlay.tsx
+ import {
+   createMemo as createMemo2,
+-  splitProps as splitProps2
++  omit as omit2
+ } from "solid-js";
+ import { dataIf as dataIf2 } from "@corvu/utils";
+ import Dialog5 from "@corvu/dialog";
+ var DrawerOverlay = (props) => {
+-  const [localProps, otherProps] = splitProps2(props, [
+-    "contextId"
+-  ]);
++  const localProps = props;
++  const otherProps = omit2(props, "contextId");
+   const drawerContext = createMemo2(
+     () => useInternalDrawerContext(localProps.contextId)
+   );
+@@ -464,13 +455,13 @@ var Overlay_default = DrawerOverlay;
+ 
+ // src/Root.tsx
+ import {
+-  batch as batch2,
+   createEffect as createEffect2,
+   createMemo as createMemo3,
+   createSignal,
+-  mergeProps,
+-  splitProps as splitProps3,
+-  untrack
++  flush as flush2,
++  merge as mergeProps,
++  omit as omit3,
++  untrack as untrack2
+ } from "solid-js";
+ import { isFunction } from "@corvu/utils";
+ import { afterPaint } from "@corvu/utils/dom";
+@@ -478,7 +469,6 @@ import createControllableSignal from "@corvu/utils/create/controllableSignal";
+ import createOnce from "@corvu/utils/create/once";
+ import createSize from "@corvu/utils/create/size";
+ import createTransitionSize from "solid-transition-size";
+-import { createWritableMemo } from "@solid-primitives/memo";
+ import Dialog6 from "@corvu/dialog";
+ var DrawerRoot = (props) => {
+   const defaultedProps = mergeProps(
+@@ -502,7 +492,9 @@ var DrawerRoot = (props) => {
+     },
+     props
+   );
+-  const [localProps, otherProps] = splitProps3(defaultedProps, [
++  const localProps = defaultedProps;
++  const otherProps = omit3(
++    defaultedProps,
+     "snapPoints",
+     "breakPoints",
+     "defaultSnapPoint",
+@@ -521,18 +513,21 @@ var DrawerRoot = (props) => {
+     "closeOnOutsidePointer",
+     "contextId",
+     "children"
+-  ]);
++  );
+   const [open, setOpen] = createControllableSignal({
+     value: () => localProps.open,
+-    initialValue: localProps.initialOpen,
+-    onChange: localProps.onOpenChange
++    initialValue: untrack2(() => localProps.initialOpen),
++    onChange: (open2) => localProps.onOpenChange?.(open2)
+   });
+   const [activeSnapPoint, setActiveSnapPoint] = createControllableSignal({
+     value: () => localProps.activeSnapPoint,
+     initialValue: 0,
+-    onChange: localProps.onActiveSnapPointChange
++    onChange: (snapPoint) => localProps.onActiveSnapPointChange?.(snapPoint)
++  });
++  // Set while rendering the children of the dialog.
++  const [dialogContext, setDialogContext] = createSignal(void 0, {
++    ownedWrite: true
+   });
+-  const [dialogContext, setDialogContext] = createSignal();
+   const { transitioning: sizeTransitioning, transitionSize } = createTransitionSize({
+     element: () => dialogContext()?.contentRef() ?? null,
+     enabled: () => open() && localProps.transitionResize,
+@@ -548,7 +543,7 @@ var DrawerRoot = (props) => {
+     }
+   });
+   const [isDragging, setIsDragging] = createSignal(false);
+-  const [transitionState, setTransitionState] = createWritableMemo(() => {
++  const [transitionState, setTransitionState] = createSignal(() => {
+     if (sizeTransitioning()) return "resizing";
+     return null;
+   });
+@@ -558,47 +553,40 @@ var DrawerRoot = (props) => {
+     return getComputedStyle(contentRef);
+   });
+   const [transitionAwareOpen, setTransitionAwareOpen] = createSignal(false);
+-  createEffect2(() => {
+-    const _open = open();
+-    untrack(() => {
+-      if (transitionAwareOpen() === _open) {
+-        return;
+-      }
+-      if (_open) {
+-        setTransitionAwareOpen(true);
+-        afterPaint(() => {
+-          batch2(() => {
+-            setTransitionState("opening");
+-            setActiveSnapPoint(localProps.defaultSnapPoint);
+-          });
+-          const transitionDuration = parseFloat(
+-            drawerStyles().transitionDuration
+-          );
+-          if (transitionDuration === 0) {
+-            setTransitionState(null);
+-          }
+-        });
+-      } else {
+-        batch2(() => {
+-          setTransitionState("closing");
+-          setActiveSnapPoint(0);
+-        });
+-        afterPaint(() => {
+-          const transitionDuration = parseFloat(
+-            drawerStyles().transitionDuration
+-          );
+-          if (transitionDuration === 0) {
+-            closeDrawer();
+-          }
+-        });
+-      }
+-    });
++  createEffect2(open, (_open) => {
++    if (untrack2(transitionAwareOpen) === _open) {
++      return;
++    }
++    if (_open) {
++      setTransitionAwareOpen(true);
++      afterPaint(() => {
++        setTransitionState("opening");
++        setActiveSnapPoint(localProps.defaultSnapPoint);
++        // The transition styles have to be in the DOM before they are measured.
++        flush2();
++        const transitionDuration = parseFloat(
++          drawerStyles()?.transitionDuration
++        );
++        if (transitionDuration === 0) {
++          setTransitionState(null);
++        }
++      });
++    } else {
++      setTransitionState("closing");
++      setActiveSnapPoint(0);
++      afterPaint(() => {
++        const transitionDuration = parseFloat(
++          drawerStyles()?.transitionDuration
++        );
++        if (transitionDuration === 0) {
++          closeDrawer();
++        }
++      });
++    }
+   });
+   const closeDrawer = () => {
+-    batch2(() => {
+-      setTransitionAwareOpen(false);
+-      setTransitionState(null);
+-    });
++    setTransitionAwareOpen(false);
++    setTransitionState(null);
+   };
+   const drawerSize = createSize({
+     element: () => dialogContext()?.contentRef() ?? null,
+@@ -616,7 +604,7 @@ var DrawerRoot = (props) => {
+   const resolvedActiveSnapPoint = createMemo3(
+     () => resolveSnapPoint(activeSnapPoint(), drawerSize())
+   );
+-  const [translate, setTranslate] = createWritableMemo(
++  const [translate, setTranslate] = createSignal(
+     () => resolvedActiveSnapPoint().offset
+   );
+   const openPercentage = createMemo3(() => {
+@@ -683,7 +671,7 @@ var DrawerRoot = (props) => {
+     const InternalDrawerContext2 = createInternalDrawerContext(
+       localProps.contextId
+     );
+-    return untrack(() => <DrawerContext2.Provider
++    return untrack2(() => <DrawerContext2
+       value={{
+         snapPoints: () => localProps.snapPoints,
+         breakPoints: () => localProps.breakPoints,
+@@ -702,7 +690,7 @@ var DrawerRoot = (props) => {
+         transitionResize: () => localProps.transitionResize
+       }}
+     >
+-        <InternalDrawerContext2.Provider
++        <InternalDrawerContext2
+       value={{
+         snapPoints: () => localProps.snapPoints,
+         breakPoints: () => localProps.breakPoints,
+@@ -719,8 +707,8 @@ var DrawerRoot = (props) => {
+         allowSkippingSnapPoints: () => localProps.allowSkippingSnapPoints,
+         handleScrollableElements: () => localProps.handleScrollableElements,
+         transitionResize: () => localProps.transitionResize,
+-        dampFunction: localProps.dampFunction,
+-        velocityFunction: localProps.velocityFunction,
++        dampFunction: (distance) => localProps.dampFunction(distance),
++        velocityFunction: (distance, time) => localProps.velocityFunction(distance, time),
+         setIsDragging,
+         setTranslate,
+         drawerSize,
+@@ -740,8 +728,8 @@ var DrawerRoot = (props) => {
+     >
+             {(dialogChildrenProps) => resolveChildren(dialogChildrenProps)}
+           </Dialog6>
+-        </InternalDrawerContext2.Provider>
+-      </DrawerContext2.Provider>);
++        </InternalDrawerContext2>
++      </DrawerContext2>);
+   });
+   return memoizedDrawerRoot;
+ };

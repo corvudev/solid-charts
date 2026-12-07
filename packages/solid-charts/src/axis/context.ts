@@ -10,7 +10,7 @@ export type AxisContextType = {
   setLabelTicks: (ticks: any[]) => void
 }
 
-export const AxisContext = createContext<AxisContextType>()
+export const AxisContext = createContext<AxisContextType | null>(null)
 
 export const useAxisContext = () => {
   const context = useContext(AxisContext)

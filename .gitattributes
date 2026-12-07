@@ -1,0 +1,2 @@
+# pnpm hashes the patches, keep the line endings stable
+patches/*.patch text eol=lf

@@ -1,7 +1,7 @@
 import SearchItem from '@components/topbar/search/SearchItem'
 import Dialog from '@corvu/dialog'
 import clsx from 'clsx'
-import { For, Show, createEffect, createSignal, on, onCleanup } from 'solid-js'
+import { For, Show, createEffect, createSignal, onSettled } from 'solid-js'
 import { createList } from 'solid-list'
 
 export type SearchResult = {
@@ -36,7 +36,7 @@ const Search = () => {
   const [searchValue, setSearchValue] = createSignal('')
   const [result, setResult] = createSignal<SearchResult | null>(null)
 
-  createEffect(() => {
+  onSettled(() => {
     const urlParams = new URLSearchParams(window.location.search)
     if (urlParams.has('s')) {
       setOpen(true)
@@ -50,7 +50,7 @@ const Search = () => {
     }
   })
 
-  createEffect(() => {
+  onSettled(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
         e.preventDefault()
@@ -60,9 +60,9 @@ const Search = () => {
 
     window.addEventListener('keydown', handleKeyDown)
 
-    onCleanup(() => {
+    return () => {
       window.removeEventListener('keydown', handleKeyDown)
-    })
+    }
   })
 
   const { active, setActive, onKeyDown } = createList({
@@ -75,15 +75,16 @@ const Search = () => {
     handleTab: false,
   })
 
-  createEffect(
-    on(result, () => {
-      setActive(0)
-    }),
-  )
+  createEffect(result, () => {
+    setActive(0)
+  })
 
-  createEffect(() => {
-    const _searchValue = searchValue()
-    if (!_searchValue) return setResult(null)
+  createEffect(searchValue, (_searchValue) => {
+    if (!_searchValue) {
+      setResult(null)
+      return
+    }
+    let outdated = false
     const fetchResults = async () => {
       const fetchedResults = await fetch(
         `${import.meta.env.PUBLIC_SEARCH_API_URL}?q=${_searchValue}&per_page=6&query_by=hierarchy.lvl0,hierarchy.lvl1,hierarchy.lvl2,hierarchy.lvl3,content&group_by=url&group_limit=1&prioritize_num_matching_fields=false&x-typesense-api-key=${import.meta.env.PUBLIC_SEARCH_API_KEY}`,
@@ -125,9 +126,12 @@ const Search = () => {
           }),
           {} as SearchResult,
         )
-      setResult(result)
+      if (!outdated) setResult(result)
     }
     fetchResults()
+    return () => {
+      outdated = true
+    }
   })
 
   return (
@@ -165,7 +169,7 @@ const Search = () => {
         <Dialog.Content class="fixed inset-0 md:bottom-auto md:left-1/2 md:top-14 z-50 w-full max-w-137 md:-translate-x-1/2 overflow-hidden md:rounded-lg md:border md:border-sc-200 bg-sc-bg pt-4 data-open:animate-in data-open:fade-in-0% data-open:zoom-in-99% md:data-open:slide-in-from-top-10% data-closed:animate-out data-closed:fade-out-0% data-closed:zoom-out-99% md:data-closed:slide-out-to-top-10%">
           <div class="flex h-full flex-col">
             <div class="flex items-center">
-              <Dialog.Close tabIndex="1" class="md:hidden px-3 py-4">
+              <Dialog.Close tabindex="1" class="md:hidden px-3 py-4">
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   fill="currentColor"
@@ -180,7 +184,7 @@ const Search = () => {
                   placeholder="Search docs"
                   aria-label="Search docs"
                   role="searchbox"
-                  spellcheck={false}
+                  spellcheck="false"
                   value={searchValue()}
                   class="w-full rounded-sm border border-sc-200 bg-sc-bg px-3 py-2 ring-2 ring-sc-400 focus-visible:border focus-visible:border-sc-200 focus-visible:ring-2 focus-visible:ring-sc-400"
                   onInput={(e) =>
@@ -249,18 +253,20 @@ const Search = () => {
                     {([title, items]) => (
                       <section class="overflow-hidden rounded-md">
                         <h2 class="bg-sc-200 p-2 text-sm font-bold">{title}</h2>
-                        <ul tabIndex="0" role="listbox">
+                        {/* biome-ignore lint/a11y/useFocusableInteractive: Biome only knows the React casing of tabindex */}
+                        <ul tabindex="0" role="listbox">
                           <For each={items}>
                             {(item) => {
-                              const itemIndex = Object.values(result())
-                                .flat()
-                                .findIndex((i) => i === item)
+                              const itemIndex = () =>
+                                Object.values(result())
+                                  .flat()
+                                  .findIndex((i) => i === item)
 
                               return (
                                 <SearchItem
                                   item={item}
-                                  onMouseMove={() => setActive(itemIndex)}
-                                  isActive={itemIndex === active()}
+                                  onMouseMove={() => setActive(itemIndex())}
+                                  isActive={itemIndex() === active()}
                                   closeSearch={() => setOpen(false)}
                                 />
                               )

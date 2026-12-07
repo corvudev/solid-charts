@@ -1,17 +1,13 @@
-import { combineStyle } from '@corvu/utils/dom'
-import { mergeRefs } from '@corvu/utils/reactivity'
-import { type BarConfig, ChartContext } from '@src/components/context'
-import createSize from '@src/lib/dom/createSize'
-import type { OverrideProps } from '@src/lib/types'
+import type { ComponentProps, JSX } from '@solidjs/web'
 import {
-  type ComponentProps,
-  type JSX,
-  createEffect,
-  createMemo,
-  createSignal,
-  mergeProps,
-  splitProps,
-} from 'solid-js'
+  type BarConfig,
+  ChartContext,
+  type Inset,
+} from '@src/components/context'
+import createSize from '@src/lib/dom/createSize'
+import { combineStyle, withDefaults } from '@src/lib/props'
+import type { OverrideProps } from '@src/lib/types'
+import { createMemo, createSignal, omit } from 'solid-js'
 
 const DEFAULT_INSET = 8
 
@@ -61,7 +57,7 @@ export type ChartProps = OverrideProps<
  * @data `data-sc-wrapper` - Present on every chart wrapper element.
  */
 const Chart = (props: ChartProps) => {
-  const defaultedProps = mergeProps(
+  const defaultedProps = withDefaults(
     {
       width: 'responsive' as const,
       height: 'responsive' as const,
@@ -74,7 +70,8 @@ const Chart = (props: ChartProps) => {
     props,
   )
 
-  const [localProps, otherProps] = splitProps(defaultedProps, [
+  const otherProps = omit(
+    defaultedProps,
     'data',
     'width',
     'height',
@@ -82,13 +79,15 @@ const Chart = (props: ChartProps) => {
     'barConfig',
     'ref',
     'style',
-  ])
+    'children',
+  )
 
-  const [inset, setInset] = createSignal({
-    top: new Map<string, number>(),
-    right: new Map<string, number>(),
-    bottom: new Map<string, number>(),
-    left: new Map<string, number>(),
+  // Space reserved by chart components, on top of the `inset` prop
+  const [reservedInset, setReservedInset] = createSignal<Inset>({
+    top: new Map(),
+    right: new Map(),
+    bottom: new Map(),
+    left: new Map(),
   })
 
   const [stacks, setStacks] = createSignal(
@@ -131,24 +130,6 @@ const Chart = (props: ChartProps) => {
     },
   })
 
-  createEffect(() => {
-    const inset = localProps.inset
-    setInset((prev) => {
-      if (typeof inset === 'number') {
-        prev.top.set('top', inset)
-        prev.right.set('right', inset)
-        prev.bottom.set('bottom', inset)
-        prev.left.set('left', inset)
-        return { ...prev }
-      }
-      prev.top.set('top', inset.top ?? DEFAULT_INSET)
-      prev.right.set('right', inset.right ?? DEFAULT_INSET)
-      prev.bottom.set('bottom', inset.bottom ?? DEFAULT_INSET)
-      prev.left.set('left', inset.left ?? DEFAULT_INSET)
-      return { ...prev }
-    })
-  })
-
   const resolveSize = (
     size: 'responsive' | number,
     dimension: 'width' | 'height',
@@ -163,21 +144,26 @@ const Chart = (props: ChartProps) => {
 
   const svgSize = createMemo(() => {
     return [
-      resolveSize(localProps.width, 'width'),
-      resolveSize(localProps.height, 'height'),
+      resolveSize(defaultedProps.width, 'width'),
+      resolveSize(defaultedProps.height, 'height'),
     ] as [number, number]
   })
 
   const getInset = (
     edge: 'top' | 'right' | 'bottom' | 'left',
     exclude?: string,
-  ) =>
-    inset()
+  ) => {
+    const inset = defaultedProps.inset
+    const baseInset =
+      typeof inset === 'number' ? inset : (inset[edge] ?? DEFAULT_INSET)
+
+    return reservedInset()
       [edge].entries()
       .reduce((acc, [key, value]) => {
         if (key === exclude) return acc
         return acc + value
-      }, 0)
+      }, baseInset)
+  }
 
   const pointerInChart = createMemo(() => {
     const _pointerPosition = pointerPosition()
@@ -196,8 +182,8 @@ const Chart = (props: ChartProps) => {
   })
 
   const toSvgPosition = (position: number, dimension: 'width' | 'height') => {
-    const _containerSize = containerSize()![dimension === 'width' ? 0 : 1]
-    if (!containerSize) return 0
+    const _containerSize = containerSize()?.[dimension === 'width' ? 0 : 1]
+    if (!_containerSize) return 0
     const _svgSize = svgSize()![dimension === 'width' ? 0 : 1]
     return (position / _containerSize) * _svgSize
   }
@@ -206,29 +192,30 @@ const Chart = (props: ChartProps) => {
     position: number,
     dimension: 'width' | 'height',
   ) => {
-    const _containerSize = containerSize()![dimension === 'width' ? 0 : 1]
+    const _containerSize = containerSize()?.[dimension === 'width' ? 0 : 1]
     if (!_containerSize) return 0
     const _svgSize = svgSize()![dimension === 'width' ? 0 : 1]
     return (position / _svgSize) * _containerSize
   }
 
   return (
-    <ChartContext.Provider
+    <ChartContext
       value={{
-        data: () => localProps.data,
+        data: () => defaultedProps.data,
         width: () => svgSize()[0],
         height: () => svgSize()[1],
         getInset,
         registerInset: (edge, key, value) => {
-          setInset((prev) => {
-            prev[edge].set(key, value)
-            return { ...prev }
-          })
+          setReservedInset((prev) => ({
+            ...prev,
+            [edge]: new Map(prev[edge]).set(key, value),
+          }))
         },
         unregisterInset: (edge, key) => {
-          setInset((prev) => {
-            prev[edge].delete(key)
-            return { ...prev }
+          setReservedInset((prev) => {
+            const next = new Map(prev[edge])
+            next.delete(key)
+            return { ...prev, [edge]: next }
           })
         },
         pointerPosition,
@@ -237,73 +224,66 @@ const Chart = (props: ChartProps) => {
         stacks,
         registerStack: (stackId, dataKey, seriesId, values) => {
           setStacks((prev) => {
-            const stack =
-              prev.get(stackId) ??
-              new Map<
-                string,
-                {
-                  seriesIds: Set<string>
-                  values: number[]
-                }
-              >()
-            const existingDataKey = stack.get(dataKey) ?? {
-              seriesIds: new Set<string>(),
-              values: values,
-            }
-            existingDataKey.seriesIds.add(seriesId)
-            stack.set(dataKey, existingDataKey)
-            prev.set(stackId, stack)
-            return new Map(prev)
+            const stack = new Map(prev.get(stackId))
+            const seriesIds = new Set(stack.get(dataKey)?.seriesIds)
+            stack.set(dataKey, { seriesIds: seriesIds.add(seriesId), values })
+            return new Map(prev).set(stackId, stack)
           })
         },
         unregisterStack: (stackId, dataKey, seriesId) => {
           setStacks((prev) => {
-            const stack = prev.get(stackId)
-            if (!stack) return prev
+            const stack = new Map(prev.get(stackId))
             const dataKeyStack = stack.get(dataKey)
             if (!dataKeyStack) return prev
-            dataKeyStack.seriesIds.delete(seriesId)
-            if (dataKeyStack.seriesIds.size === 0) {
+            const seriesIds = new Set(dataKeyStack.seriesIds)
+            seriesIds.delete(seriesId)
+            if (seriesIds.size === 0) {
               stack.delete(dataKey)
+            } else {
+              stack.set(dataKey, { ...dataKeyStack, seriesIds })
             }
+            const next = new Map(prev)
             if (stack.size === 0) {
-              prev.delete(stackId)
+              next.delete(stackId)
+            } else {
+              next.set(stackId, stack)
             }
-            return new Map(prev)
+            return next
           })
         },
         registerAxis: (axisId, data) => {
           setAxes((prev) => {
-            const axis = prev.get(axisId) ?? {
-              series: new Map<string, { min: number; max: number }>(),
-              userRange: null,
-            }
+            const axis = prev.get(axisId)
+            const series = new Map(axis?.series)
+            let userRange = axis?.userRange ?? null
 
             if (data.type === 'series') {
-              axis.series.set(data.seriesId, {
-                min: data.min,
-                max: data.max,
-              })
+              series.set(data.seriesId, { min: data.min, max: data.max })
             } else {
-              axis.userRange = data.range
+              userRange = data.range
             }
-            prev.set(axisId, axis)
-            return new Map(prev)
+            return new Map(prev).set(axisId, { series, userRange })
           })
         },
         unregisterAxis: (axisId, data) => {
           setAxes((prev) => {
             const axis = prev.get(axisId)
             if (!axis) return prev
+            const series = new Map(axis.series)
+            let userRange = axis.userRange
+
             if (data.type === 'series') {
-              axis.series.delete(data.seriesId)
+              series.delete(data.seriesId)
             } else {
-              axis.userRange = null
+              userRange = null
             }
-            if (axis.series.size === 0 && axis.userRange === null) {
-              prev.delete(axisId)
+            const next = new Map(prev)
+            if (series.size === 0 && userRange === null) {
+              next.delete(axisId)
+            } else {
+              next.set(axisId, { series, userRange })
             }
-            return new Map(prev)
+            return next
           })
         },
         getAxis: (axisId) => {
@@ -333,18 +313,16 @@ const Chart = (props: ChartProps) => {
             userDefined: !!axis.userRange,
           }
         },
-        barConfig: () => localProps.barConfig as BarConfig,
+        barConfig: () => defaultedProps.barConfig as BarConfig,
         bars,
         registerBar: (key) => {
-          setBars((prev) => {
-            prev.add(key)
-            return new Set(prev)
-          })
+          setBars((prev) => new Set(prev).add(key))
         },
         unregisterBar: (key) => {
           setBars((prev) => {
-            prev.delete(key)
-            return new Set(prev)
+            const next = new Set(prev)
+            next.delete(key)
+            return next
           })
         },
         toSvgPosition,
@@ -361,13 +339,13 @@ const Chart = (props: ChartProps) => {
         data-sc-wrapper=""
       >
         <svg
-          ref={mergeRefs(setSvgRef, localProps.ref)}
+          ref={[setSvgRef, props.ref]}
           style={combineStyle(
             {
               width: '100%',
               height: '100%',
             },
-            localProps.style,
+            defaultedProps.style,
           )}
           viewBox={`0 0 ${svgSize()[0]} ${svgSize()[1]}`}
           onMouseMove={(event) => {
@@ -383,12 +361,12 @@ const Chart = (props: ChartProps) => {
             setPointerPosition(null)
           }}
           data-sc-chart=""
-          {...otherProps}
+          {...(otherProps as ComponentProps<'svg'>)}
         >
           {props.children}
         </svg>
       </div>
-    </ChartContext.Provider>
+    </ChartContext>
   )
 }
 

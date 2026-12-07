@@ -1,8 +1,8 @@
+import { type ComponentProps, isDev } from '@solidjs/web'
 import { useAxisContext } from '@src/axis/context'
 import { useChartContext } from '@src/components/context'
 import createClosestTick from '@src/lib/createClosestTick'
-import { type ComponentProps, mergeProps } from 'solid-js'
-import { isDev } from 'solid-js/web'
+import { withDefaults } from '@src/lib/props'
 
 export type CursorProps = Omit<
   ComponentProps<'line'>,
@@ -17,13 +17,7 @@ const Cursor = (props: CursorProps) => {
   const chartContext = useChartContext()
   const axisContext = useAxisContext()
 
-  if (isDev && axisContext.scale().type === 'linear') {
-    throw new Error(
-      '[solid-charts] Cursor can not be used with an axis of type linear',
-    )
-  }
-
-  const defaultedProps = mergeProps(
+  const defaultedProps = withDefaults(
     {
       stroke: 'currentColor',
       'stroke-width': 1,
@@ -37,6 +31,12 @@ const Cursor = (props: CursorProps) => {
   })
 
   const x = () => {
+    if (isDev && axisContext.scale().type === 'linear') {
+      throw new Error(
+        '[solid-charts] Cursor can not be used with an axis of type linear',
+      )
+    }
+
     const tick = closestTick()
     if (!tick) return undefined
 

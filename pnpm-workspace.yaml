@@ -6,3 +6,43 @@ onlyBuiltDependencies:
   - '@biomejs/biome'
   - esbuild
   - sharp
+
+# Temporary Solid 2 fixes, only used by the docs. See patches/README.md.
+overrides:
+  '@corvu/drawer>@solid-primitives/memo': '-'
+  'solid-transition-size>@corvu/utils': ~0.4.2
+  '@corvu/dialog>solid-js': ^2.0.0
+  '@corvu/drawer>solid-js': ^2.0.0
+  '@corvu/utils>solid-js': ^2.0.0
+  'solid-dismissible>solid-js': ^2.0.0
+  'solid-focus-trap>solid-js': ^2.0.0
+  'solid-list>solid-js': ^2.0.0
+  'solid-presence>solid-js': ^2.0.0
+  'solid-prevent-scroll>solid-js': ^2.0.0
+  'solid-transition-size>solid-js': ^2.0.0
+packageExtensions:
+  '@corvu/dialog':
+    peerDependencies:
+      '@solidjs/web': ^2.0.0
+  '@corvu/drawer':
+    peerDependencies:
+      '@solidjs/web': ^2.0.0
+  '@corvu/utils':
+    peerDependencies:
+      '@solidjs/web': ^2.0.0
+  solid-dismissible:
+    peerDependencies:
+      '@solidjs/web': ^2.0.0
+patchedDependencies:
+  # TODO: Remove once @astrojs/solid-js-renderer 0.2.1 is released
+  '@astrojs/solid-js-renderer@0.2.0': patches/@astrojs__solid-js-renderer@0.2.0.patch
+  # TODO: Remove once corvu supports Solid 2
+  '@corvu/dialog@0.2.4': patches/@corvu__dialog@0.2.4.patch
+  '@corvu/drawer@0.2.4': patches/@corvu__drawer@0.2.4.patch
+  '@corvu/utils@0.4.2': patches/@corvu__utils@0.4.2.patch
+  solid-dismissible@0.1.1: patches/solid-dismissible@0.1.1.patch
+  solid-focus-trap@0.1.9: patches/solid-focus-trap@0.1.9.patch
+  solid-list@0.3.0: patches/solid-list@0.3.0.patch
+  solid-presence@0.2.0: patches/solid-presence@0.2.0.patch
+  solid-prevent-scroll@0.1.10: patches/solid-prevent-scroll@0.1.10.patch
+  solid-transition-size@0.1.4: patches/solid-transition-size@0.1.4.patch

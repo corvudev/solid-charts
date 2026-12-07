@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { type VoidComponent, createEffect, onCleanup } from 'solid-js'
+import { type VoidComponent, onSettled } from 'solid-js'
 
 const ThemeSelect: VoidComponent = () => {
   const toggleTheme = () => {
@@ -12,15 +12,15 @@ const ThemeSelect: VoidComponent = () => {
     updateTheme()
   }
 
-  createEffect(() => {
+  onSettled(() => {
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
     mediaQuery.addEventListener('change', updateTheme)
     window.addEventListener('storage', updateTheme)
 
-    onCleanup(() => {
+    return () => {
       mediaQuery.removeEventListener('change', updateTheme)
       window.removeEventListener('storage', updateTheme)
-    })
+    }
   })
 
   return (

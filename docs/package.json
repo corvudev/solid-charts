@@ -16,26 +16,35 @@
     "dev": "astro dev",
     "lint": "biome check && prettier . --check",
     "lint:fix": "biome check --fix && prettier . --write",
-    "preview": "astro preview"
+    "preview": "astro preview",
+    "test": "vitest run"
   },
   "dependencies": {
-    "@astrojs/mdx": "^4.2.6",
-    "@astrojs/sitemap": "^3.3.1",
-    "@astrojs/solid-js": "^5.0.10",
-    "@corvu/dialog": "^0.2.4",
-    "@corvu/drawer": "^0.2.4",
+    "@astrojs/mdx": "^8.1.6",
+    "@astrojs/sitemap": "^3.7.7",
+    "@astrojs/solid-js": "8.0.0",
+    "@corvu/dialog": "0.2.4",
+    "@corvu/drawer": "0.2.4",
     "@fontsource-variable/rubik": "^5.2.5",
+    "@solidjs/web": "^2.0.5",
     "@tailwindcss/forms": "^0.5.10",
-    "@tailwindcss/vite": "^4.1.5",
-    "astro": "^5.7.11",
+    "@tailwindcss/vite": "^4.3.5",
+    "astro": "^7.4.14",
     "clsx": "^2.1.1",
     "prettier": "^3.5.3",
     "prettier-plugin-astro": "^0.14.1",
     "shiki": "^3.4.0",
     "solid-charts": "workspace:*",
-    "solid-js": "^1.9.6",
-    "solid-list": "^0.3.0",
-    "tailwindcss": "^4.1.5",
+    "solid-js": "^2.0.5",
+    "solid-list": "0.3.0",
+    "tailwindcss": "^4.3.5",
     "typescript": "^5.8.3"
+  },
+  "devDependencies": {
+    "@solidjs/vite-plugin": "^3.0.1",
+    "@vitest/browser-playwright": "^5.1.2",
+    "playwright": "^1.65.2",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
   }
 }

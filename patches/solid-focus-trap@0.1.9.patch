@@ -1,0 +1,116 @@
+diff --git a/dist/index.jsx b/dist/index.jsx
+index 095a356..3293d30 100644
+--- a/dist/index.jsx
++++ b/dist/index.jsx
+@@ -4,9 +4,7 @@ import {
+   createEffect,
+   createMemo,
+   createSignal,
+-  mergeProps,
+-  onCleanup,
+-  untrack
++  merge
+ } from "solid-js";
+ import { afterPaint } from "@corvu/utils/dom";
+ var focusableElementSelector = 'a[href]:not([tabindex="-1"]), button:not([tabindex="-1"]), input:not([tabindex="-1"]), textarea:not([tabindex="-1"]), select:not([tabindex="-1"]), details:not([tabindex="-1"]), [tabindex]:not([tabindex="-1"])';
+@@ -14,7 +12,7 @@ var EVENT_INITIAL_FOCUS = "focusTrap.initialFocus";
+ var EVENT_FINAL_FOCUS = "focusTrap.finalFocus";
+ var EVENT_OPTIONS = { bubbles: false, cancelable: true };
+ var createFocusTrap = (props) => {
+-  const defaultedProps = mergeProps(
++  const defaultedProps = merge(
+     {
+       enabled: true,
+       observeChanges: true,
+@@ -36,22 +34,26 @@ var createFocusTrap = (props) => {
+   let originalFocusedElement = null;
+   const mutationObserverCallback = () => {
+     afterPaint(() => {
+-      loadFocusTrap(access(defaultedProps.element));
++      const container = access(defaultedProps.element);
++      if (!container || !access(defaultedProps.enabled)) return;
++      loadFocusTrap(container);
+       if (document.activeElement === null || document.activeElement === document.body) {
+-        initialFocus(access(defaultedProps.element));
++        initialFocus(container);
+       }
+     });
+   };
+   createEffect(() => {
+     const container = access(defaultedProps.element);
+-    if (container && access(defaultedProps.enabled)) {
++    if (!container || !access(defaultedProps.enabled)) return null;
++    return { container, observeChanges: access(defaultedProps.observeChanges) };
++  }, (trap) => {
++    if (trap) {
++      const { container, observeChanges } = trap;
+       originalFocusedElement = document.activeElement;
+-      untrack(() => {
+-        loadFocusTrap(container);
+-        initialFocus(container);
+-      });
++      loadFocusTrap(container);
++      initialFocus(container);
+       const observer = new MutationObserver(mutationObserverCallback);
+-      if (access(defaultedProps.observeChanges)) {
++      if (observeChanges) {
+         observer.observe(container, {
+           subtree: true,
+           childList: true,
+@@ -59,44 +61,39 @@ var createFocusTrap = (props) => {
+           attributeFilter: ["tabindex"]
+         });
+       }
+-      onCleanup(() => {
+-        if (access(defaultedProps.observeChanges)) {
+-          observer.disconnect();
+-        }
++      return () => {
++        observer.disconnect();
+         setFocusableElements(null);
+         restoreFocus(container);
+-      });
++      };
+     }
+   });
+-  createEffect(() => {
+-    const _focusableElements = focusableElements();
++  createEffect(focusableElements, (_focusableElements) => {
+     if (_focusableElements === null || _focusableElements.length !== 0) return;
+     document.addEventListener("keydown", preventFocusChange);
+-    onCleanup(() => {
++    return () => {
+       document.removeEventListener("keydown", preventFocusChange);
+-    });
++    };
+   });
+-  createEffect(() => {
+-    const _firstFocusElement = firstFocusElement();
++  createEffect(firstFocusElement, (_firstFocusElement) => {
+     if (!_firstFocusElement) return;
+     _firstFocusElement.addEventListener("keydown", onFirstFocusElementKeyDown);
+-    onCleanup(() => {
++    return () => {
+       _firstFocusElement.removeEventListener(
+         "keydown",
+         onFirstFocusElementKeyDown
+       );
+-    });
++    };
+   });
+-  createEffect(() => {
+-    const _lastFocusElement = lastFocusElement();
++  createEffect(lastFocusElement, (_lastFocusElement) => {
+     if (!_lastFocusElement) return;
+     _lastFocusElement.addEventListener("keydown", onLastFocusElementKeyDown);
+-    onCleanup(() => {
++    return () => {
+       _lastFocusElement.removeEventListener(
+         "keydown",
+         onLastFocusElementKeyDown
+       );
+-    });
++    };
+   });
+   const loadFocusTrap = (container) => {
+     const focusableElements2 = Array.from(

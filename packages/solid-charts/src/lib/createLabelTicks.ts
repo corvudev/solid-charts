@@ -14,15 +14,12 @@ const createLabelTicks = (props: {
   chartContext: ChartContextType
   axisContext: AxisContextType
 }) => {
-  createEffect(() => {
+  const visibleTicks = () => {
     const scale = props.axisContext.scale()
 
     const interval = props.interval()
     if (typeof interval === 'number') {
-      props.axisContext.setLabelTicks(
-        props.ticks().filter((_, i) => i % interval === 0),
-      )
-      return
+      return props.ticks().filter((_, i) => i % interval === 0)
     }
 
     const axis = props.axisContext.axis()
@@ -32,7 +29,7 @@ const createLabelTicks = (props: {
     switch (interval) {
       case 'preserveStart': {
         const sign = axis === 'x' ? 1 : -1
-        const visibleLabels = calculateLabelTicks(
+        return calculateLabelTicks(
           props.ticks(),
           sign,
           chartSize,
@@ -42,12 +39,10 @@ const createLabelTicks = (props: {
           props.format(),
           scale.scale,
         )
-        props.axisContext.setLabelTicks(visibleLabels)
-        break
       }
       case 'preserveEnd': {
         const sign = axis === 'x' ? -1 : 1
-        const visibleLabels = calculateLabelTicks(
+        return calculateLabelTicks(
           [...props.ticks()].reverse(),
           sign,
           chartSize,
@@ -56,9 +51,7 @@ const createLabelTicks = (props: {
           props.labelGap(),
           props.format(),
           scale.scale,
-        )
-        props.axisContext.setLabelTicks(visibleLabels.reverse())
-        break
+        ).reverse()
       }
       case 'preserveStartEnd': {
         const sign = axis === 'x' ? -1 : 1
@@ -86,10 +79,13 @@ const createLabelTicks = (props: {
           scale.scale,
           end + props.labelGap(),
         )
-        props.axisContext.setLabelTicks([...visibleLabels, firstTick].reverse())
-        break
+        return [...visibleLabels, firstTick].reverse()
       }
     }
+  }
+
+  createEffect(visibleTicks, (ticks) => {
+    props.axisContext.setLabelTicks(ticks)
   })
 }
 
