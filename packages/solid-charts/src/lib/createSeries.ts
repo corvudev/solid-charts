@@ -1,5 +1,5 @@
 import type { ChartContextType } from '@src/components/context'
-import { type Accessor, createEffect, onCleanup } from 'solid-js'
+import { type Accessor, createEffect, createMemo } from 'solid-js'
 
 const createSeries = (props: {
   seriesId: string
@@ -9,65 +9,55 @@ const createSeries = (props: {
   data: Accessor<number[]>
   chartContext: ChartContextType
 }) => {
-  createEffect(() => {
-    const stackId = props.stackId()
-    if (!stackId) return
+  // Effects don't compare, the memos keep them from registering again
+  const axisId = createMemo(() => props.axisId())
+  const stackId = createMemo(() => props.stackId())
+  const dataKey = createMemo(() => props.dataKey() ?? '')
 
-    props.chartContext.registerStack(
-      stackId,
-      props.dataKey() ?? '',
-      props.seriesId,
-      props.data(),
-    )
-    onCleanup(() =>
-      props.chartContext.unregisterStack(
-        stackId,
-        props.dataKey() ?? '',
-        props.seriesId,
-      ),
-    )
-  })
+  createEffect(
+    () => ({ stackId: stackId(), dataKey: dataKey() }),
+    ({ stackId, dataKey }) => {
+      if (!stackId) return
+      const { seriesId, chartContext, data } = props
+      chartContext.registerStack(stackId, dataKey, seriesId, data)
+      return () => chartContext.unregisterStack(stackId, dataKey, seriesId)
+    },
+  )
 
-  createEffect(() => {
-    const stackId = props.stackId()
-    const stack =
-      stackId !== undefined && props.chartContext.stacks().get(stackId)
+  const domain = createMemo(
+    () => {
+      const stack = props.chartContext.getStack(stackId())
+      const data = props.data()
 
-    const data = props.data()
+      const stackValues = stack ? [...stack.values()].flat() : []
+      const min = Math.min(...data, ...stackValues)
 
-    const stackValues = stack
-      ? [...stack.values()].flatMap((stack) => stack.values)
-      : []
-    const min = Math.min(...data, ...stackValues)
+      let max: number | null = null
+      if (stack) {
+        const stackDataKeys = [...stack.keys()]
 
-    let max: number | null = null
-    if (stack) {
-      const stackDataKeys = [...stack.keys()]
+        for (let dataIdx = 0; dataIdx < data.length; dataIdx++) {
+          let stackedValue = 0
 
-      for (let dataIdx = 0; dataIdx < data.length; dataIdx++) {
-        let stackedValue = 0
+          for (const stackDataKey of stackDataKeys) {
+            stackedValue += stack.get(stackDataKey)?.[dataIdx] ?? 0
+          }
 
-        for (const stackDataKey of stackDataKeys) {
-          stackedValue += stack.get(stackDataKey)?.values[dataIdx] ?? 0
+          max = Math.max(max ?? stackedValue, stackedValue)
         }
-
-        max = Math.max(max ?? stackedValue, stackedValue)
       }
-    }
-    max = max ?? Math.max(...data)
+      max = max ?? Math.max(...data)
 
-    props.chartContext.registerAxis(props.axisId(), {
-      type: 'series',
-      seriesId: props.seriesId,
-      min,
-      max,
-    })
-    onCleanup(() =>
-      props.chartContext.unregisterAxis(props.axisId(), {
-        type: 'series',
-        seriesId: props.seriesId,
-      }),
-    )
+      return { min, max }
+    },
+    { equals: (a, b) => a.min === b.min && a.max === b.max },
+  )
+
+  createEffect(axisId, (axisId) => {
+    const { seriesId, chartContext } = props
+    chartContext.registerAxis(axisId, { type: 'series', seriesId, domain })
+    return () =>
+      chartContext.unregisterAxis(axisId, { type: 'series', seriesId })
   })
 }
 

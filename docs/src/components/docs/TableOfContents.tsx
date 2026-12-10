@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import type { VoidComponent } from 'solid-js'
-import { For, createEffect, createSignal, onCleanup } from 'solid-js'
+import { For, createMemo, createSignal, onSettled } from 'solid-js'
 
 type Heading = {
   depth: number
@@ -20,36 +20,40 @@ const TableOfContents: VoidComponent<{
     slug: string
   }[]
 }> = (props) => {
-  const tableOfContents: Heading[] = []
-  const parentHeadings = new Map()
-
   const [headingsInView, setHeadingsInView] = createSignal<string[]>([])
 
-  for (const h of props.headings.filter((h) => h.depth !== 1)) {
-    const heading = { ...h, subheadings: [] }
-    parentHeadings.set(heading.depth, heading)
-    if (heading.depth === 2) {
-      tableOfContents.push(heading)
-    } else {
-      parentHeadings.get(heading.depth - 1).subheadings.push(heading)
-    }
-  }
+  const tableOfContents = createMemo(() => {
+    const tableOfContents: Heading[] = []
+    const parentHeadings = new Map()
 
-  if (props.apiHeadings.length > 0) {
-    const apiTitle = tableOfContents.find((h) => h.slug === 'api-reference')
-    if (apiTitle) {
-      apiTitle.subheadings = props.apiHeadings.map((h) => {
-        return {
-          depth: 3,
-          text: h.text,
-          slug: h.slug,
-          subheadings: [],
-        }
-      })
+    for (const h of props.headings.filter((h) => h.depth !== 1)) {
+      const heading = { ...h, subheadings: [] }
+      parentHeadings.set(heading.depth, heading)
+      if (heading.depth === 2) {
+        tableOfContents.push(heading)
+      } else {
+        parentHeadings.get(heading.depth - 1).subheadings.push(heading)
+      }
     }
-  }
 
-  createEffect(() => {
+    if (props.apiHeadings.length > 0) {
+      const apiTitle = tableOfContents.find((h) => h.slug === 'api-reference')
+      if (apiTitle) {
+        apiTitle.subheadings = props.apiHeadings.map((h) => {
+          return {
+            depth: 3,
+            text: h.text,
+            slug: h.slug,
+            subheadings: [],
+          }
+        })
+      }
+    }
+
+    return tableOfContents
+  })
+
+  onSettled(() => {
     const observer = new IntersectionObserver((sections) => {
       for (const section of sections) {
         const id = section.target.getAttribute('id')
@@ -70,16 +74,16 @@ const TableOfContents: VoidComponent<{
       observer.observe(section)
     }
 
-    onCleanup(() => observer.disconnect())
+    return () => observer.disconnect()
   })
 
   return (
     <nav class="fixed">
-      {tableOfContents.length > 0 && (
+      {tableOfContents().length > 0 && (
         <p class="text-base font-semibold">On this page</p>
       )}
       <ul class="mt-3 space-y-2">
-        <For each={tableOfContents}>
+        <For each={tableOfContents()}>
           {(heading) => {
             return (
               <TocItem heading={heading} headingsInView={headingsInView()} />

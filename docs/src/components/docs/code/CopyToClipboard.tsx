@@ -1,9 +1,4 @@
-import {
-  type VoidComponent,
-  createEffect,
-  createSignal,
-  onCleanup,
-} from 'solid-js'
+import { type VoidComponent, createEffect, createSignal } from 'solid-js'
 
 const CopyToClipboard: VoidComponent<{ code: string }> = (props) => {
   const [copied, setCopied] = createSignal(false)
@@ -13,12 +8,10 @@ const CopyToClipboard: VoidComponent<{ code: string }> = (props) => {
     setCopied(true)
   }
 
-  createEffect(() => {
-    let timeout: NodeJS.Timeout | undefined
-    if (copied()) {
-      timeout = setTimeout(() => setCopied(false), 2000)
-    }
-    onCleanup(() => clearTimeout(timeout))
+  createEffect(copied, (copied) => {
+    if (!copied) return
+    const timeout = setTimeout(() => setCopied(false), 2000)
+    return () => clearTimeout(timeout)
   })
 
   return (

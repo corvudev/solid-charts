@@ -1,5 +1,5 @@
-import { solidPlugin } from 'esbuild-plugin-solid'
 import { type Options, defineConfig } from 'tsup'
+import solid from 'unplugin-solid/esbuild'
 
 function generateConfig(jsx: boolean): Options {
   return {
@@ -25,7 +25,7 @@ function generateConfig(jsx: boolean): Options {
       }
       return {}
     },
-    esbuildPlugins: !jsx ? [solidPlugin({ solid: { generate: 'dom' } })] : [],
+    esbuildPlugins: !jsx ? [solid({ solid: { generate: 'dom' } })] : [],
   }
 }
 

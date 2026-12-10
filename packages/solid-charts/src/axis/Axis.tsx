@@ -1,16 +1,11 @@
-import { createWritableMemo } from '@solid-primitives/memo'
+import type { JSX } from '@solidjs/web'
 import { AxisContext } from '@src/axis/context'
 import { useChartContext } from '@src/components/context'
 import createScale, { type ScaleType } from '@src/lib/createScale'
 import createTicks from '@src/lib/createTicks'
-import { accessData } from '@src/lib/utils'
-import {
-  type JSX,
-  createEffect,
-  createMemo,
-  mergeProps,
-  onCleanup,
-} from 'solid-js'
+import { withDefaults } from '@src/lib/props'
+import { accessData, sameItems } from '@src/lib/utils'
+import { type Accessor, createEffect, createMemo, createSignal } from 'solid-js'
 
 export type AxisProps = {
   /**
@@ -69,9 +64,13 @@ export type { ScaleType }
 
 /** Context provider for axis components. */
 const Axis = (props: AxisProps) => {
-  const defaultedProps = mergeProps(
+  const defaultedProps = withDefaults(
     {
-      type: props.axis === 'x' ? ('categorial' as const) : ('linear' as const),
+      get type() {
+        return props.axis === 'x'
+          ? ('categorial' as const)
+          : ('linear' as const)
+      },
       axisId: '0',
       tickCount: 5,
       axisRange: 'auto' as const,
@@ -80,21 +79,26 @@ const Axis = (props: AxisProps) => {
   )
   const chartContext = useChartContext()
 
-  const data = createMemo(() => {
-    return accessData(chartContext.data(), defaultedProps.dataKey)
-  })
+  const data = createMemo(
+    () => accessData(chartContext.data(), defaultedProps.dataKey),
+    { equals: sameItems },
+  )
 
-  createEffect(() => {
-    const axisRange = defaultedProps.axisRange
-    if (axisRange === 'auto') return
-    chartContext.registerAxis(defaultedProps.axisId, {
-      type: 'user',
-      range: axisRange,
-    })
-    onCleanup(() =>
-      chartContext.unregisterAxis(defaultedProps.axisId, { type: 'user' }),
-    )
-  })
+  // Effects don't compare, the memos keep them from registering again
+  const axisId = createMemo(() => defaultedProps.axisId)
+  const hasRange = createMemo(() => defaultedProps.axisRange !== 'auto')
+  const range = () => {
+    const range = defaultedProps.axisRange
+    return range === 'auto' ? null : range
+  }
+  createEffect(
+    () => (hasRange() ? axisId() : null),
+    (axisId) => {
+      if (axisId === null) return
+      chartContext.registerAxis(axisId, { type: 'user', range })
+      return () => chartContext.unregisterAxis(axisId, { type: 'user' })
+    },
+  )
 
   const scale = createScale({
     axis: () => defaultedProps.axis,
@@ -110,21 +114,27 @@ const Axis = (props: AxisProps) => {
     tickValues: () => defaultedProps.tickValues,
   })
 
-  const [labelTicks, setLabelTicks] = createWritableMemo(() => ticks())
+  // The label decides which ticks fit. Without one, all of them are shown.
+  const [labels, setLabels] = createSignal<{ ticks: Accessor<any[]> }[]>([])
+  const labelTicks = () => (labels().at(-1)?.ticks ?? ticks)()
 
   return (
-    <AxisContext.Provider
+    <AxisContext
       value={{
         axis: () => defaultedProps.axis,
         position: () => defaultedProps.position,
         scale,
         ticks,
         labelTicks,
-        setLabelTicks,
+        registerLabelTicks: (ticks) => {
+          const label = { ticks }
+          setLabels((prev) => [...prev, label])
+          return () => setLabels((prev) => prev.filter((l) => l !== label))
+        },
       }}
     >
       {defaultedProps.children}
-    </AxisContext.Provider>
+    </AxisContext>
   )
 }
 

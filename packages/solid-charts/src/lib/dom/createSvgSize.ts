@@ -1,48 +1,31 @@
-import { type MaybeAccessor, access } from '@corvu/utils/reactivity'
-import { type Accessor, createEffect, createSignal, onCleanup } from 'solid-js'
-import { untrack } from 'solid-js/web'
+import { type Accessor, createEffect, createSignal } from 'solid-js'
 
+/**
+ * Observes the size of an svg element in user units, so it doesn't depend on
+ * how far the chart is scaled.
+ */
 const createSvgSize = (props: {
-  element: MaybeAccessor<SVGElement | null>
-  dimension: MaybeAccessor<'width' | 'height'>
-  onSizeChange?: (size: number) => void
-  onCleanup?: () => void
+  element: Accessor<SVGGraphicsElement | null>
+  dimension: Accessor<'width' | 'height'>
 }): Accessor<number | null> => {
   const [size, setSize] = createSignal<number | null>(null)
 
-  createEffect(() => {
-    const element = access(props.element)
-    if (!element) return
+  createEffect(
+    () => ({ element: props.element(), dimension: props.dimension() }),
+    ({ element, dimension }) => {
+      if (!element) return
 
-    syncSize(element)
+      const syncSize = () => {
+        const newSize = element.getBBox()[dimension]
+        if (newSize !== 0) setSize(newSize)
+      }
+      syncSize()
 
-    const observer = new ResizeObserver(resizeObserverCallback)
-    observer.observe(element)
-    onCleanup(() => {
-      observer.disconnect()
-      props.onCleanup?.()
-    })
-  })
-
-  const resizeObserverCallback = ([entry]: ResizeObserverEntry[]) => {
-    syncSize(entry!.target)
-  }
-
-  const syncSize = (element: Element) => {
-    const dimension = access(props.dimension)
-    untrack(() => {
-      const boundingClientRect = element.getBoundingClientRect()
-      const newSize =
-        dimension === 'width'
-          ? boundingClientRect.width
-          : boundingClientRect.height
-      if (newSize === 0) return
-      const sizeChanged = size() !== newSize
-      if (!sizeChanged) return
-      setSize(newSize)
-      props.onSizeChange?.(newSize)
-    })
-  }
+      const observer = new ResizeObserver(syncSize)
+      observer.observe(element)
+      return () => observer.disconnect()
+    },
+  )
 
   return size
 }

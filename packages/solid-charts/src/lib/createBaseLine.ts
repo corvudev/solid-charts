@@ -27,9 +27,7 @@ const createBaseLine = (props: {
       scaleHeight = scaleHeight.nice()
     }
 
-    const stackId = props.stackId()
-    const stack =
-      stackId !== undefined && props.chartContext.stacks().get(stackId)
+    const stack = props.chartContext.getStack(props.stackId())
 
     if (!stack) return scaleHeight(0)
 
@@ -44,7 +42,7 @@ const createBaseLine = (props: {
         let baseLine = 0
 
         for (let seriesIdx = 0; seriesIdx < thisSeriesIdx; seriesIdx++) {
-          baseLine += stack.get(stackDataKeys[seriesIdx]!)?.values[dataIdx] ?? 0
+          baseLine += stack.get(stackDataKeys[seriesIdx]!)?.[dataIdx] ?? 0
         }
 
         return scaleHeight(baseLine)

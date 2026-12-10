@@ -1,18 +1,12 @@
-import { dataIf } from '@corvu/utils'
+import type { ComponentProps } from '@solidjs/web'
 import { useChartContext } from '@src/components/context'
 import createClosestTick from '@src/lib/createClosestTick'
 import createPoints from '@src/lib/createPoints'
 import createSeries from '@src/lib/createSeries'
+import { withDefaults } from '@src/lib/props'
 import type { OverrideProps } from '@src/lib/types'
-import { accessData, pointDefined } from '@src/lib/utils'
-import {
-  type ComponentProps,
-  For,
-  createMemo,
-  createUniqueId,
-  mergeProps,
-  splitProps,
-} from 'solid-js'
+import { accessData, pointDefined, sameItems } from '@src/lib/utils'
+import { For, createMemo, createUniqueId, merge, omit } from 'solid-js'
 
 export type PointProps = OverrideProps<
   Omit<ComponentProps<'circle'>, 'cx' | 'cy'>,
@@ -45,7 +39,7 @@ export type PointProps = OverrideProps<
 const Point = (props: PointProps) => {
   const seriesId = createUniqueId()
 
-  const defaultedProps = mergeProps(
+  const defaultedProps = withDefaults(
     {
       axisId: '0',
       r: 4,
@@ -54,32 +48,34 @@ const Point = (props: PointProps) => {
     props,
   )
 
-  const [localProps, otherProps] = splitProps(defaultedProps, [
+  const otherProps = omit(
+    defaultedProps,
     'dataKey',
     'axisId',
     'stackId',
     'activeProps',
-  ])
+  )
 
   const chartContext = useChartContext()
 
-  const data = createMemo(() =>
-    accessData<number>(chartContext.data(), localProps.dataKey),
+  const data = createMemo(
+    () => accessData<number>(chartContext.data(), defaultedProps.dataKey),
+    { equals: sameItems },
   )
 
   createSeries({
     seriesId,
-    dataKey: () => localProps.dataKey,
-    axisId: () => localProps.axisId,
-    stackId: () => localProps.stackId,
+    dataKey: () => defaultedProps.dataKey,
+    axisId: () => defaultedProps.axisId,
+    stackId: () => defaultedProps.stackId,
     data,
     chartContext,
   })
 
   const points = createPoints({
-    dataKey: () => localProps.dataKey,
-    axisId: () => localProps.axisId,
-    stackId: () => localProps.stackId,
+    dataKey: () => defaultedProps.dataKey,
+    axisId: () => defaultedProps.axisId,
+    stackId: () => defaultedProps.stackId,
     data,
     chartContext,
   })
@@ -94,19 +90,19 @@ const Point = (props: PointProps) => {
 
   const circleProps = (index: number) => {
     if (!isActive(index)) return otherProps
-    return mergeProps(otherProps, localProps.activeProps)
+    return merge(otherProps, defaultedProps.activeProps)
   }
 
   return (
     <g data-sc-point-group="">
-      <For each={points().filter(pointDefined)}>
+      <For each={points().filter(pointDefined)} keyed={false}>
         {(point, index) => (
           <circle
-            cx={point[0]}
-            cy={point[1]}
-            data-active={dataIf(isActive(index()))}
+            cx={point()[0]}
+            cy={point()[1]}
+            data-active={isActive(index) ? '' : undefined}
             data-sc-point=""
-            {...circleProps(index())}
+            {...circleProps(index)}
           />
         )}
       </For>

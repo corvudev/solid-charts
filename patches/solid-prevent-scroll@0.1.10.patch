@@ -1,0 +1,111 @@
+diff --git a/dist/index.jsx b/dist/index.jsx
+index 2c0006e..5d42db2 100644
+--- a/dist/index.jsx
++++ b/dist/index.jsx
+@@ -4,8 +4,8 @@ import {
+   createEffect,
+   createSignal,
+   createUniqueId,
+-  mergeProps,
+-  onCleanup
++  merge,
++  untrack
+ } from "solid-js";
+ import { contains } from "@corvu/utils/dom";
+ import createStyle from "@corvu/utils/create/style";
+@@ -13,7 +13,7 @@ import { getScrollAtLocation } from "@corvu/utils/scroll";
+ var [preventScrollStack, setPreventScrollStack] = createSignal([]);
+ var isActive = (id) => preventScrollStack().indexOf(id) === preventScrollStack().length - 1;
+ var createPreventScroll = (props) => {
+-  const defaultedProps = mergeProps(
++  const defaultedProps = merge(
+     {
+       element: null,
+       enabled: true,
+@@ -29,25 +29,31 @@ var createPreventScroll = (props) => {
+   let currentTouchStart = [0, 0];
+   let currentTouchStartAxis = null;
+   let currentTouchStartDelta = null;
+-  createEffect(() => {
+-    if (!access(defaultedProps.enabled)) return;
++  createEffect(() => !!access(defaultedProps.enabled), (enabled) => {
++    if (!enabled) return;
+     setPreventScrollStack((stack) => [...stack, preventScrollId]);
+-    onCleanup(() => {
++    return () => {
+       setPreventScrollStack(
+         (stack) => stack.filter((id) => id !== preventScrollId)
+       );
+-    });
++    };
+   });
+   createEffect(() => {
+     if (!access(defaultedProps.enabled) || !access(defaultedProps.hideScrollbar))
+-      return;
++      return null;
++    return {
++      preventScrollbarShift: access(defaultedProps.preventScrollbarShift),
++      preventScrollbarShiftMode: access(defaultedProps.preventScrollbarShiftMode)
++    };
++  }, (options) => {
++    if (!options) return;
+     const { body } = document;
+     const scrollbarWidth = window.innerWidth - body.offsetWidth;
+-    if (access(defaultedProps.preventScrollbarShift)) {
++    if (options.preventScrollbarShift) {
+       const style = { overflow: "hidden" };
+       const properties = [];
+       if (scrollbarWidth > 0) {
+-        if (access(defaultedProps.preventScrollbarShiftMode) === "padding") {
++        if (options.preventScrollbarShiftMode === "padding") {
+           style.paddingRight = `calc(${window.getComputedStyle(body).paddingRight} + ${scrollbarWidth}px)`;
+         } else {
+           style.marginRight = `calc(${window.getComputedStyle(body).marginRight} + ${scrollbarWidth}px)`;
+@@ -59,19 +65,19 @@ var createPreventScroll = (props) => {
+       }
+       const offsetTop = window.scrollY;
+       const offsetLeft = window.scrollX;
+-      createStyle({
++      return createStyle({
+         key: "prevent-scroll",
+         element: body,
+         style,
+         properties,
+         cleanup: () => {
+-          if (access(defaultedProps.restoreScrollPosition) && scrollbarWidth > 0) {
++          if (untrack(() => access(defaultedProps.restoreScrollPosition)) && scrollbarWidth > 0) {
+             window.scrollTo(offsetLeft, offsetTop);
+           }
+         }
+       });
+     } else {
+-      createStyle({
++      return createStyle({
+         key: "prevent-scroll",
+         element: body,
+         style: {
+@@ -80,8 +86,8 @@ var createPreventScroll = (props) => {
+       });
+     }
+   });
+-  createEffect(() => {
+-    if (!isActive(preventScrollId) || !access(defaultedProps.enabled)) return;
++  createEffect(() => isActive(preventScrollId) && !!access(defaultedProps.enabled), (active) => {
++    if (!active) return;
+     document.addEventListener("wheel", maybePreventWheel, {
+       passive: false
+     });
+@@ -91,11 +97,11 @@ var createPreventScroll = (props) => {
+     document.addEventListener("touchmove", maybePreventTouch, {
+       passive: false
+     });
+-    onCleanup(() => {
++    return () => {
+       document.removeEventListener("wheel", maybePreventWheel);
+       document.removeEventListener("touchstart", logTouchStart);
+       document.removeEventListener("touchmove", maybePreventTouch);
+-    });
++    };
+   });
+   const logTouchStart = (event) => {
+     currentTouchStart = getTouchXY(event);

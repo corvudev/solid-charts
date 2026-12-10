@@ -1,18 +1,11 @@
-import { combineStyle } from '@corvu/utils/dom'
+import { type ComponentProps, type JSX, Portal, isDev } from '@solidjs/web'
 import { useAxisContext } from '@src/axis/context'
 import { useChartContext } from '@src/components/context'
 import createClosestTick from '@src/lib/createClosestTick'
 import createSize from '@src/lib/dom/createSize'
+import { combineStyle, withDefaults } from '@src/lib/props'
 import type { OverrideProps } from '@src/lib/types'
-import {
-  type ComponentProps,
-  type JSX,
-  createMemo,
-  createSignal,
-  mergeProps,
-  splitProps,
-} from 'solid-js'
-import { Portal, isDev } from 'solid-js/web'
+import { createMemo, createSignal, omit } from 'solid-js'
 
 export type TooltipProps = OverrideProps<
   ComponentProps<'div'>,
@@ -39,27 +32,22 @@ export type TooltipProps = OverrideProps<
  * @data `data-sc-axis-tooltip` - Present on every tooltip element.
  */
 const Tooltip = (props: TooltipProps) => {
-  const defaultedProps = mergeProps(
+  const defaultedProps = withDefaults(
     {
       tickGap: 16,
       pointerGap: 16,
     },
     props,
   )
-  const [localProps, otherProps] = splitProps(defaultedProps, [
+  const otherProps = omit(
+    defaultedProps,
     'tickGap',
     'pointerGap',
     'children',
     'style',
-  ])
+  )
   const chartContext = useChartContext()
   const axisContext = useAxisContext()
-
-  if (isDev && axisContext.scale().type === 'linear') {
-    throw new Error(
-      '[solid-charts] Tooltip can not be used with an axis of type linear',
-    )
-  }
 
   const [tooltipRef, setTooltipRef] = createSignal<HTMLDivElement | null>(null)
 
@@ -81,6 +69,12 @@ const Tooltip = (props: TooltipProps) => {
   })
 
   const x = () => {
+    if (isDev && axisContext.scale().type === 'linear') {
+      throw new Error(
+        '[solid-charts] Tooltip can not be used with an axis of type linear',
+      )
+    }
+
     const _pointerPosition = pointerPosition()
     const tick = closestTick()
     if (!_pointerPosition || !tick) return 0
@@ -91,26 +85,28 @@ const Tooltip = (props: TooltipProps) => {
           tick.position,
           'width',
         )
-        const preferredPosition = tickPosition + localProps.tickGap
+        const preferredPosition = tickPosition + defaultedProps.tickGap
         const _tooltipSize = tooltipSize()
         if (
           _tooltipSize &&
           preferredPosition + _tooltipSize[0] >
             chartContext.toContainerPosition(chartContext.width(), 'width')
         ) {
-          return tickPosition - localProps.tickGap - _tooltipSize[0]
+          return tickPosition - defaultedProps.tickGap - _tooltipSize[0]
         }
         return preferredPosition
       }
       case 'y': {
-        const preferredPosition = _pointerPosition.x + localProps.pointerGap
+        const preferredPosition = _pointerPosition.x + defaultedProps.pointerGap
         const _tooltipSize = tooltipSize()
         if (
           _tooltipSize &&
           preferredPosition + _tooltipSize[0] >
             chartContext.toContainerPosition(chartContext.width(), 'width')
         ) {
-          return _pointerPosition.x - localProps.pointerGap - _tooltipSize[0]
+          return (
+            _pointerPosition.x - defaultedProps.pointerGap - _tooltipSize[0]
+          )
         }
         return preferredPosition
       }
@@ -124,14 +120,16 @@ const Tooltip = (props: TooltipProps) => {
 
     switch (axisContext.axis()) {
       case 'x': {
-        const preferredPosition = _pointerPosition.y + localProps.pointerGap
+        const preferredPosition = _pointerPosition.y + defaultedProps.pointerGap
         const _tooltipSize = tooltipSize()
         if (
           _tooltipSize &&
           preferredPosition + _tooltipSize[1] >
             chartContext.toContainerPosition(chartContext.height(), 'height')
         ) {
-          return _pointerPosition.y! - localProps.pointerGap - _tooltipSize[1]
+          return (
+            _pointerPosition.y! - defaultedProps.pointerGap - _tooltipSize[1]
+          )
         }
         return preferredPosition
       }
@@ -140,14 +138,14 @@ const Tooltip = (props: TooltipProps) => {
           tick.position,
           'height',
         )
-        const preferredPosition = tickPosition + localProps.tickGap
+        const preferredPosition = tickPosition + defaultedProps.tickGap
         const _tooltipSize = tooltipSize()
         if (
           _tooltipSize &&
           preferredPosition + _tooltipSize[1] >
             chartContext.toContainerPosition(chartContext.height(), 'height')
         ) {
-          return tickPosition - localProps.tickGap - _tooltipSize[1]
+          return tickPosition - defaultedProps.tickGap - _tooltipSize[1]
         }
         return preferredPosition
       }
@@ -167,12 +165,12 @@ const Tooltip = (props: TooltipProps) => {
             opacity: chartContext.pointerInChart() ? 1 : 0,
             transform: `translate3d(${x()}px, ${y()}px, 0px)`,
           },
-          localProps.style,
+          defaultedProps.style,
         )}
         data-sc-axis-tooltip=""
         {...otherProps}
       >
-        {localProps.children({
+        {defaultedProps.children({
           get data() {
             return chartContext.data()[closestTick()?.index ?? 0]
           },

@@ -7,10 +7,10 @@ export type AxisContextType = {
   axis: Accessor<'x' | 'y'>
   position: Accessor<'top' | 'right' | 'bottom' | 'left'>
   labelTicks: Accessor<any[]>
-  setLabelTicks: (ticks: any[]) => void
+  registerLabelTicks: (ticks: Accessor<any[]>) => () => void
 }
 
-export const AxisContext = createContext<AxisContextType>()
+export const AxisContext = createContext<AxisContextType | null>(null)
 
 export const useAxisContext = () => {
   const context = useContext(AxisContext)

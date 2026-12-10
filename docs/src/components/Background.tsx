@@ -2,16 +2,15 @@ import {
   Match,
   Switch,
   type VoidComponent,
-  createEffect,
   createSignal,
-  onCleanup,
+  onSettled,
 } from 'solid-js'
 
 const Background: VoidComponent<{ type: 'home' | 'docs' }> = (props) => {
   const [x, setX] = createSignal<number | null>(null)
   const [y, setY] = createSignal<number | null>(null)
 
-  createEffect(() => {
+  onSettled(() => {
     const onPointerMove = (e: PointerEvent) => {
       setX(e.clientX)
       setY(e.clientY)
@@ -24,10 +23,10 @@ const Background: VoidComponent<{ type: 'home' | 'docs' }> = (props) => {
     window.addEventListener('pointermove', onPointerMove)
     window.addEventListener('pointerout', onPointerOut)
 
-    onCleanup(() => {
+    return () => {
       window.removeEventListener('pointermove', onPointerMove)
       window.removeEventListener('pointerout', onPointerOut)
-    })
+    }
   })
 
   return (

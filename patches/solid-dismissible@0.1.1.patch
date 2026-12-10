@@ -1,0 +1,260 @@
+diff --git a/dist/index.jsx b/dist/index.jsx
+index f70160d..ac5e64d 100644
+--- a/dist/index.jsx
++++ b/dist/index.jsx
+@@ -5,9 +5,8 @@ import {
+   createMemo,
+   createSignal,
+   createUniqueId,
+-  mergeProps as mergeProps6,
+-  onCleanup as onCleanup4,
+-  splitProps,
++  merge as mergeProps6,
++  omit,
+   untrack,
+   useContext
+ } from "solid-js";
+@@ -18,7 +17,7 @@ import { access as access5 } from "@corvu/utils/reactivity";
+ 
+ // src/create/escapeKeyDown.ts
+ import { access } from "@corvu/utils/reactivity";
+-import { createEffect, mergeProps, onCleanup } from "solid-js";
++import { createEffect, merge as mergeProps } from "solid-js";
+ var createEscapeKeyDown = (props) => {
+   const defaultedProps = mergeProps(
+     {
+@@ -26,14 +25,14 @@ var createEscapeKeyDown = (props) => {
+     },
+     props
+   );
+-  createEffect(() => {
+-    if (!access(defaultedProps.enabled)) {
++  createEffect(() => access(defaultedProps.enabled), (enabled) => {
++    if (!enabled) {
+       return;
+     }
+     document.addEventListener("keydown", handleKeyDown);
+-    onCleanup(() => {
++    return () => {
+       document.removeEventListener("keydown", handleKeyDown);
+-    });
++    };
+   });
+   const handleKeyDown = (event) => {
+     if (event.key === "Escape") {
+@@ -45,7 +44,7 @@ var escapeKeyDown_default = createEscapeKeyDown;
+ 
+ // src/create/noPointerEvents.ts
+ import { access as access2 } from "@corvu/utils/reactivity";
+-import { createEffect as createEffect2, mergeProps as mergeProps2 } from "solid-js";
++import { createEffect as createEffect2, merge as mergeProps2 } from "solid-js";
+ import createStyle from "@corvu/utils/create/style";
+ var createNoPointerEvents = (props) => {
+   const defaultedProps = mergeProps2(
+@@ -54,10 +53,10 @@ var createNoPointerEvents = (props) => {
+     },
+     props
+   );
+-  createEffect2(() => {
++  createEffect2(() => access2(defaultedProps.enabled), (enabled) => {
+     const { body } = document;
+-    if (!access2(defaultedProps.enabled)) return;
+-    createStyle({
++    if (!enabled) return;
++    return createStyle({
+       key: "no-pointer-events",
+       element: body,
+       style: {
+@@ -70,7 +69,7 @@ var noPointerEvents_default = createNoPointerEvents;
+ 
+ // src/create/outsideFocus.ts
+ import { access as access3 } from "@corvu/utils/reactivity";
+-import { createEffect as createEffect3, mergeProps as mergeProps3, onCleanup as onCleanup2 } from "solid-js";
++import { createEffect as createEffect3, merge as mergeProps3 } from "solid-js";
+ import { contains } from "@corvu/utils/dom";
+ var EVENT_ON_FOCUS = "dismissible.outsideFocus";
+ var EVENT_OPTIONS = { bubbles: false, cancelable: true };
+@@ -84,20 +83,21 @@ var createOutsideFocus = (props) => {
+   );
+   let pointerDown = false;
+   createEffect3(() => {
+-    if (!access3(defaultedProps.enabled)) {
+-      return;
+-    }
+-    const ignorePointerEvents = access3(defaultedProps.ignorePointerEvents);
++    if (!access3(defaultedProps.enabled)) return null;
++    return { ignorePointerEvents: access3(defaultedProps.ignorePointerEvents) };
++  }, (options) => {
++    if (!options) return;
++    const { ignorePointerEvents } = options;
+     document.addEventListener("focusin", handleFocus);
+     if (ignorePointerEvents) {
+       document.addEventListener("pointerdown", handlePointerDown);
+     }
+-    onCleanup2(() => {
++    return () => {
+       document.removeEventListener("focusin", handleFocus);
+       if (ignorePointerEvents) {
+         document.removeEventListener("pointerdown", handlePointerDown);
+       }
+-    });
++    };
+   });
+   const handleFocus = (event) => {
+     if (pointerDown) {
+@@ -119,7 +119,7 @@ var outsideFocus_default = createOutsideFocus;
+ 
+ // src/create/outsidePointer.ts
+ import { access as access4 } from "@corvu/utils/reactivity";
+-import { createEffect as createEffect4, mergeProps as mergeProps4, onCleanup as onCleanup3 } from "solid-js";
++import { createEffect as createEffect4, merge as mergeProps4 } from "solid-js";
+ import { contains as contains2 } from "@corvu/utils/dom";
+ var createOutsidePointer = (props) => {
+   const defaultedProps = mergeProps4(
+@@ -129,15 +129,14 @@ var createOutsidePointer = (props) => {
+     },
+     props
+   );
+-  createEffect4(() => {
+-    if (!access4(defaultedProps.enabled)) {
++  createEffect4(() => access4(defaultedProps.enabled) ? access4(defaultedProps.strategy) : null, (strategy) => {
++    if (!strategy) {
+       return;
+     }
+-    const strategy = access4(defaultedProps.strategy);
+     document.addEventListener(strategy, handlePointer);
+-    onCleanup3(() => {
++    return () => {
+       document.removeEventListener(strategy, handlePointer);
+-    });
++    };
+   });
+   const handlePointer = (event) => {
+     const element = access4(defaultedProps.element);
+@@ -152,7 +151,7 @@ var createOutsidePointer = (props) => {
+ var outsidePointer_default = createOutsidePointer;
+ 
+ // src/create/dismissible.ts
+-import { mergeProps as mergeProps5 } from "solid-js";
++import { merge as mergeProps5 } from "solid-js";
+ var createDismissible = (props) => {
+   const defaultedProps = mergeProps5(
+     {
+@@ -207,7 +206,7 @@ var dismissible_default = createDismissible;
+ 
+ // src/Dismissible.tsx
+ import { isFunction } from "@corvu/utils";
+-var DismissibleContext = createContext();
++var DismissibleContext = createContext(null);
+ var Dismissible = (props) => {
+   const defaultedProps = mergeProps6(
+     {
+@@ -221,7 +220,7 @@ var Dismissible = (props) => {
+       return <DismissibleLayer {...props} />;
+     }
+     const [layers, setLayers] = createSignal([
+-      defaultedProps.dismissibleId
++      untrack(() => defaultedProps.dismissibleId)
+     ]);
+     const onLayerShow = (dismissibleId) => {
+       setLayers((layers2) => [...layers2, dismissibleId]);
+@@ -229,7 +228,7 @@ var Dismissible = (props) => {
+     const onLayerDismiss = (dismissibleId) => {
+       setLayers((layers2) => layers2.filter((layer) => layer !== dismissibleId));
+     };
+-    return <DismissibleContext.Provider
++    return <DismissibleContext
+       value={{
+         layers,
+         onLayerShow,
+@@ -237,7 +236,7 @@ var Dismissible = (props) => {
+       }}
+     >
+         <DismissibleLayer {...props} />
+-      </DismissibleContext.Provider>;
++      </DismissibleContext>;
+   });
+   return memoizedDismissible;
+ };
+@@ -255,7 +254,9 @@ var DismissibleLayer = (props) => {
+     },
+     props
+   );
+-  const [localProps, otherProps] = splitProps(defaultedProps, [
++  const localProps = defaultedProps;
++  const otherProps = omit(
++    defaultedProps,
+     "enabled",
+     "children",
+     "dismissOnEscapeKeyDown",
+@@ -265,47 +266,45 @@ var DismissibleLayer = (props) => {
+     "outsidePointerIgnore",
+     "noOutsidePointerEvents",
+     "onDismiss"
+-  ]);
++  );
+   const context = useContext(DismissibleContext);
+-  onCleanup4(() => {
+-    context.onLayerDismiss(defaultedProps.dismissibleId);
+-    setActiveDismissibles(
+-      (activeDismissibles2) => activeDismissibles2.filter(
+-        (dismissibleId) => dismissibleId !== defaultedProps.dismissibleId
+-      )
+-    );
+-  });
+-  createEffect5(() => {
+-    if (localProps.enabled) {
+-      context.onLayerShow(defaultedProps.dismissibleId);
+-      setActiveDismissibles((activeDismissibles2) => [
+-        ...activeDismissibles2,
+-        defaultedProps.dismissibleId
+-      ]);
+-    } else {
+-      context.onLayerDismiss(defaultedProps.dismissibleId);
++  createEffect5(() => ({
++    enabled: localProps.enabled,
++    id: defaultedProps.dismissibleId
++  }), ({ enabled, id }) => {
++    const dismiss = () => {
++      context.onLayerDismiss(id);
+       setActiveDismissibles(
+         (activeDismissibles2) => activeDismissibles2.filter(
+-          (dismissibleId) => dismissibleId !== defaultedProps.dismissibleId
++          (dismissibleId) => dismissibleId !== id
+         )
+       );
++    };
++    if (!enabled) {
++      dismiss();
++      return;
+     }
++    context.onLayerShow(id);
++    setActiveDismissibles((activeDismissibles2) => [
++      ...activeDismissibles2,
++      id
++    ]);
++    return dismiss;
+   });
+   const isLastLayer = () => {
+     return context.layers()[context.layers().length - 1] === defaultedProps.dismissibleId;
+   };
+-  dismissible_default({
++  dismissible_default(mergeProps6({
+     dismissOnEscapeKeyDown: () => access6(localProps.dismissOnEscapeKeyDown) && isLastLayer() && localProps.enabled,
+     dismissOnOutsideFocus: () => access6(localProps.dismissOnOutsideFocus) && isLastLayer() && localProps.enabled,
+     dismissOnOutsidePointer: () => access6(localProps.dismissOnOutsidePointer) && isLastLayer() && localProps.enabled,
+-    outsidePointerStrategy: localProps.outsidePointerStrategy,
+-    outsidePointerIgnore: localProps.outsidePointerIgnore,
++    outsidePointerStrategy: () => access6(localProps.outsidePointerStrategy),
++    outsidePointerIgnore: () => access6(localProps.outsidePointerIgnore),
+     noOutsidePointerEvents: () => access6(localProps.noOutsidePointerEvents) && localProps.enabled,
+     onDismiss: (reason) => {
+       localProps.onDismiss(reason);
+-    },
+-    ...otherProps
+-  });
++    }
++  }, otherProps));
+   const memoizedChildren = createMemo(() => localProps.children);
+   const resolveChildren = () => {
+     const children = memoizedChildren();

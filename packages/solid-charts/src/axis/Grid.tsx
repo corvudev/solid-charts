@@ -1,6 +1,8 @@
+import type { ComponentProps } from '@solidjs/web'
 import { useAxisContext } from '@src/axis/context'
 import { useChartContext } from '@src/components/context'
-import { type ComponentProps, For, mergeProps } from 'solid-js'
+import { withDefaults } from '@src/lib/props'
+import { For } from 'solid-js'
 
 export type GridProps = Omit<ComponentProps<'line'>, 'x1' | 'y1' | 'x2' | 'y2'>
 
@@ -13,7 +15,7 @@ const Grid = (props: GridProps) => {
   const chartContext = useChartContext()
   const axisContext = useAxisContext()
 
-  const defaultedProps = mergeProps(
+  const defaultedProps = withDefaults(
     {
       stroke: 'currentColor',
       'stroke-width': 1,

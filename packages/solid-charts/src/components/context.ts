@@ -1,11 +1,20 @@
 import { type Accessor, createContext, useContext } from 'solid-js'
 
+// Components register accessors instead of values, so that everything derived
+// from them updates in the same flush as the data.
 export type Inset = {
-  top: Map<string, number>
-  right: Map<string, number>
-  bottom: Map<string, number>
-  left: Map<string, number>
+  top: Map<string, Accessor<number>>
+  right: Map<string, Accessor<number>>
+  bottom: Map<string, Accessor<number>>
+  left: Map<string, Accessor<number>>
 }
+
+export type Domain = { min: number; max: number }
+
+export type AxisRange = [number | 'min', number | 'max']
+
+/** Values by series id, by data key. Series with the same data key share a layer. */
+export type Stack = Map<string, Map<string, Accessor<number[]>>>
 
 export type BarConfig = {
   bandGap: number | `${number}%`
@@ -25,7 +34,7 @@ export type ChartContextType = {
   registerInset: (
     edge: 'top' | 'right' | 'bottom' | 'left',
     key: string,
-    value: number,
+    size: Accessor<number>,
   ) => void
   unregisterInset: (
     edge: 'top' | 'right' | 'bottom' | 'left',
@@ -34,33 +43,20 @@ export type ChartContextType = {
   pointerPosition: Accessor<{ x: number; y: number } | null>
   pointerInChart: Accessor<boolean>
   wrapperRef: Accessor<HTMLDivElement | null>
-  stacks: Accessor<
-    Map<
-      string,
-      Map<
-        string,
-        {
-          seriesIds: Set<string>
-          values: number[]
-        }
-      >
-    >
-  >
+  /** The stacked values by data key, from bottom to top. */
+  getStack: (stackId: string | undefined) => Map<string, number[]> | undefined
   registerStack: (
     stackId: string,
     dataKey: string,
     seriesId: string,
-    values: number[],
+    values: Accessor<number[]>,
   ) => void
   unregisterStack: (stackId: string, dataKey: string, seriesId: string) => void
   registerAxis: (
     axisId: string,
     data:
-      | { type: 'series'; seriesId: string; min: number; max: number }
-      | {
-          type: 'user'
-          range: [number | 'min', number | 'max']
-        },
+      | { type: 'series'; seriesId: string; domain: Accessor<Domain> }
+      | { type: 'user'; range: Accessor<AxisRange | null> },
   ) => void
   unregisterAxis: (
     axisId: string,
@@ -89,7 +85,7 @@ export type ChartContextType = {
   ) => number
 }
 
-export const ChartContext = createContext<ChartContextType>()
+export const ChartContext = createContext<ChartContextType | null>(null)
 
 export const useChartContext = () => {
   const context = useContext(ChartContext)

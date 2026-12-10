@@ -1,0 +1,56 @@
+diff --git a/dist/index.jsx b/dist/index.jsx
+index 1b54b84..3b924ae 100644
+--- a/dist/index.jsx
++++ b/dist/index.jsx
+@@ -1,7 +1,7 @@
+ // src/list.ts
+ import { access } from "@corvu/utils/reactivity";
+ import createControllableSignal from "@corvu/utils/create/controllableSignal";
+-import { mergeProps } from "solid-js";
++import { merge as mergeProps, untrack } from "solid-js";
+ var createList = (props) => {
+   const defaultedProps = mergeProps(
+     {
+@@ -21,8 +21,8 @@ var createList = (props) => {
+     props
+   );
+   const [active, setActive] = createControllableSignal({
+-    initialValue: defaultedProps.initialActive,
+-    onChange: defaultedProps.onActiveChange
++    initialValue: untrack(() => defaultedProps.initialActive),
++    onChange: (value) => defaultedProps.onActiveChange?.(value)
+   });
+   const nextKeys = () => {
+     const vimKeys = access(defaultedProps.vimKeys);
+@@ -107,7 +107,7 @@ var list_default = createList;
+ // src/multi-list.ts
+ import { access as access2 } from "@corvu/utils/reactivity";
+ import createControllableSignal2 from "@corvu/utils/create/controllableSignal";
+-import { mergeProps as mergeProps2 } from "solid-js";
++import { merge as mergeProps2, untrack as untrack2 } from "solid-js";
+ var createMultiList = (props) => {
+   const defaultedProps = mergeProps2(
+     {
+@@ -129,16 +129,16 @@ var createMultiList = (props) => {
+     props
+   );
+   const [cursor, setCursor] = createControllableSignal2({
+-    initialValue: defaultedProps.initialCursor,
+-    onChange: defaultedProps.onCursorChange
++    initialValue: untrack2(() => defaultedProps.initialCursor),
++    onChange: (value) => defaultedProps.onCursorChange?.(value)
+   });
+   const [active, setActive] = createControllableSignal2({
+-    initialValue: defaultedProps.initialActive,
+-    onChange: defaultedProps.onActiveChange
++    initialValue: untrack2(() => defaultedProps.initialActive),
++    onChange: (value) => defaultedProps.onActiveChange?.(value)
+   });
+   const [selected, setSelected] = createControllableSignal2({
+-    initialValue: defaultedProps.initialSelected,
+-    onChange: defaultedProps.onSelectedChange
++    initialValue: untrack2(() => defaultedProps.initialSelected),
++    onChange: (value) => defaultedProps.onSelectedChange?.(value)
+   });
+   const nextKeys = () => {
+     const vimKeys = access2(defaultedProps.vimKeys);

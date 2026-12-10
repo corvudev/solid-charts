@@ -1,0 +1,62 @@
+diff --git a/dist/index.jsx b/dist/index.jsx
+index bf20997..1a16589 100644
+--- a/dist/index.jsx
++++ b/dist/index.jsx
+@@ -4,7 +4,6 @@ import {
+   createEffect,
+   createMemo,
+   createSignal,
+-  onCleanup,
+   untrack
+ } from "solid-js";
+ var createPresence = (props) => {
+@@ -16,16 +15,18 @@ var createPresence = (props) => {
+   const getAnimationName = () => {
+     return refStyles()?.animationName ?? "none";
+   };
+-  const [presentState, setPresentStateInternal] = createSignal(access(props.show) ? "present" : "hidden");
++  const [presentState, setPresentStateInternal] = createSignal(untrack(() => access(props.show)) ? "present" : "hidden");
+   const setPresentState = (state) => {
+     setPresentStateInternal(state);
+     props.onStateChange?.(state);
+   };
+   let animationName = "none";
+-  createEffect((prevShow) => {
+-    const show = access(props.show);
++  let previousShow = untrack(() => access(props.show));
++  createEffect(() => access(props.show), (show) => {
+     untrack(() => {
+-      if (prevShow === show) return show;
++      const prevShow = previousShow;
++      previousShow = show;
++      if (prevShow === show) return;
+       const prevAnimationName = animationName;
+       const currentAnimationName = getAnimationName();
+       if (show) {
+@@ -41,10 +42,8 @@ var createPresence = (props) => {
+         }
+       }
+     });
+-    return show;
+-  }, access(props.show));
+-  createEffect(() => {
+-    const element = access(props.element);
++  });
++  createEffect(() => access(props.element), (element) => {
+     if (!element) return;
+     const handleAnimationStart = (event) => {
+       if (event.target === element) {
+@@ -63,11 +62,11 @@ var createPresence = (props) => {
+     element.addEventListener("animationstart", handleAnimationStart);
+     element.addEventListener("animationcancel", handleAnimationEnd);
+     element.addEventListener("animationend", handleAnimationEnd);
+-    onCleanup(() => {
++    return () => {
+       element.removeEventListener("animationstart", handleAnimationStart);
+       element.removeEventListener("animationcancel", handleAnimationEnd);
+       element.removeEventListener("animationend", handleAnimationEnd);
+-    });
++    };
+   });
+   return {
+     present: () => presentState() === "present" || presentState() === "hiding",

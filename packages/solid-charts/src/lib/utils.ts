@@ -39,4 +39,8 @@ const getBarPadding = (chartContext: ChartContextType) => {
 const pointDefined = (point: [number, number]) =>
   typeof point[0] === 'number' && typeof point[1] === 'number'
 
-export { accessData, gapToPadding, getBarPadding, pointDefined }
+/** Equality for memos that return a new array on every run. */
+const sameItems = (a: readonly unknown[], b: readonly unknown[]) =>
+  a === b || (a.length === b.length && a.every((item, i) => item === b[i]))
+
+export { accessData, gapToPadding, getBarPadding, pointDefined, sameItems }

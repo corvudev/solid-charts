@@ -18,16 +18,17 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@solidjs/web": "^2.0.5",
     "clsx": "^2.1.1",
     "solid-charts": "workspace:*",
-    "solid-js": "^1.9.6"
+    "solid-js": "^2.0.5"
   },
   "devDependencies": {
-    "@tailwindcss/vite": "^4.1.5",
-    "tailwindcss": "^4.1.5",
+    "@solidjs/vite-plugin": "^3.0.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "tailwindcss": "^4.3.5",
     "typescript": "^5.8.3",
-    "vite": "^6.3.5",
-    "vite-plugin-solid": "^2.11.6",
+    "vite": "^8.4.1",
     "vite-tsconfig-paths": "^5.1.4"
   }
 }

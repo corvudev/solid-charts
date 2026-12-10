@@ -22,6 +22,7 @@ const resolveReferenceType = (
   if (typeof type.target !== 'number') {
     switch (type.package) {
       case 'solid-js':
+      case '@solidjs/web':
         return type.name
       case 'typescript':
         return type.name
