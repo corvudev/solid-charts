@@ -1,5 +1,5 @@
 diff --git a/dist/index.jsx b/dist/index.jsx
-index fa3ca91..1b2f06e 100644
+index fa3ca91..722469e 100644
 --- a/dist/index.jsx
 +++ b/dist/index.jsx
 @@ -12,11 +12,11 @@ var Close_default = DrawerClose;
@@ -172,9 +172,11 @@ index fa3ca91..1b2f06e 100644
    const drawerContext = createMemo2(
      () => useInternalDrawerContext(localProps.contextId)
    );
-@@ -464,13 +455,13 @@ var Overlay_default = DrawerOverlay;
+@@ -463,14 +454,15 @@ var DrawerOverlay = (props) => {
+ var Overlay_default = DrawerOverlay;
  
  // src/Root.tsx
++import { isServer } from "@solidjs/web";
  import {
 -  batch as batch2,
    createEffect as createEffect2,
@@ -190,7 +192,7 @@ index fa3ca91..1b2f06e 100644
  } from "solid-js";
  import { isFunction } from "@corvu/utils";
  import { afterPaint } from "@corvu/utils/dom";
-@@ -478,7 +469,6 @@ import createControllableSignal from "@corvu/utils/create/controllableSignal";
+@@ -478,7 +470,6 @@ import createControllableSignal from "@corvu/utils/create/controllableSignal";
  import createOnce from "@corvu/utils/create/once";
  import createSize from "@corvu/utils/create/size";
  import createTransitionSize from "solid-transition-size";
@@ -198,7 +200,7 @@ index fa3ca91..1b2f06e 100644
  import Dialog6 from "@corvu/dialog";
  var DrawerRoot = (props) => {
    const defaultedProps = mergeProps(
-@@ -502,7 +492,9 @@ var DrawerRoot = (props) => {
+@@ -502,7 +493,9 @@ var DrawerRoot = (props) => {
      },
      props
    );
@@ -209,7 +211,7 @@ index fa3ca91..1b2f06e 100644
      "snapPoints",
      "breakPoints",
      "defaultSnapPoint",
-@@ -521,18 +513,21 @@ var DrawerRoot = (props) => {
+@@ -521,18 +514,21 @@ var DrawerRoot = (props) => {
      "closeOnOutsidePointer",
      "contextId",
      "children"
@@ -236,7 +238,7 @@ index fa3ca91..1b2f06e 100644
    const { transitioning: sizeTransitioning, transitionSize } = createTransitionSize({
      element: () => dialogContext()?.contentRef() ?? null,
      enabled: () => open() && localProps.transitionResize,
-@@ -548,7 +543,7 @@ var DrawerRoot = (props) => {
+@@ -548,7 +544,7 @@ var DrawerRoot = (props) => {
      }
    });
    const [isDragging, setIsDragging] = createSignal(false);
@@ -245,7 +247,7 @@ index fa3ca91..1b2f06e 100644
      if (sizeTransitioning()) return "resizing";
      return null;
    });
-@@ -558,47 +553,40 @@ var DrawerRoot = (props) => {
+@@ -558,47 +554,40 @@ var DrawerRoot = (props) => {
      return getComputedStyle(contentRef);
    });
    const [transitionAwareOpen, setTransitionAwareOpen] = createSignal(false);
@@ -325,7 +327,7 @@ index fa3ca91..1b2f06e 100644
    };
    const drawerSize = createSize({
      element: () => dialogContext()?.contentRef() ?? null,
-@@ -616,7 +604,7 @@ var DrawerRoot = (props) => {
+@@ -616,7 +605,7 @@ var DrawerRoot = (props) => {
    const resolvedActiveSnapPoint = createMemo3(
      () => resolveSnapPoint(activeSnapPoint(), drawerSize())
    );
@@ -334,7 +336,16 @@ index fa3ca91..1b2f06e 100644
      () => resolvedActiveSnapPoint().offset
    );
    const openPercentage = createMemo3(() => {
-@@ -683,7 +671,7 @@ var DrawerRoot = (props) => {
+@@ -670,7 +659,7 @@ var DrawerRoot = (props) => {
+   };
+   const memoizedChildren = createOnce(() => localProps.children);
+   const resolveChildren = (dialogChildrenProps) => {
+-    setDialogContext(Dialog6.useContext(localProps.contextId));
++    if (!isServer) setDialogContext(Dialog6.useContext(localProps.contextId));
+     const children = memoizedChildren()();
+     if (isFunction(children)) {
+       const mergedProps = mergeProps(dialogChildrenProps, childrenProps);
+@@ -683,7 +672,7 @@ var DrawerRoot = (props) => {
      const InternalDrawerContext2 = createInternalDrawerContext(
        localProps.contextId
      );
@@ -343,7 +354,7 @@ index fa3ca91..1b2f06e 100644
        value={{
          snapPoints: () => localProps.snapPoints,
          breakPoints: () => localProps.breakPoints,
-@@ -702,7 +690,7 @@ var DrawerRoot = (props) => {
+@@ -702,7 +691,7 @@ var DrawerRoot = (props) => {
          transitionResize: () => localProps.transitionResize
        }}
      >
@@ -352,7 +363,7 @@ index fa3ca91..1b2f06e 100644
        value={{
          snapPoints: () => localProps.snapPoints,
          breakPoints: () => localProps.breakPoints,
-@@ -719,8 +707,8 @@ var DrawerRoot = (props) => {
+@@ -719,8 +708,8 @@ var DrawerRoot = (props) => {
          allowSkippingSnapPoints: () => localProps.allowSkippingSnapPoints,
          handleScrollableElements: () => localProps.handleScrollableElements,
          transitionResize: () => localProps.transitionResize,
@@ -363,7 +374,7 @@ index fa3ca91..1b2f06e 100644
          setIsDragging,
          setTranslate,
          drawerSize,
-@@ -740,8 +728,8 @@ var DrawerRoot = (props) => {
+@@ -740,8 +729,8 @@ var DrawerRoot = (props) => {
      >
              {(dialogChildrenProps) => resolveChildren(dialogChildrenProps)}
            </Dialog6>

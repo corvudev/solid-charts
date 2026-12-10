@@ -24,7 +24,7 @@ patchedDependencies:
     hash: f7a8230c8bd48ca9c49b5919c83e2a8890ef734bee08f1f1f9f3e07681db1dd9
     path: patches/@corvu__dialog@0.2.4.patch
   '@corvu/drawer@0.2.4':
-    hash: de27bdf191d32197dbae4d29303fad3ceb83d60a4c0a0549461e92380a991b22
+    hash: e1aa8b04628fd37f330e764cd84d1ea134c8b08b71071cb0478701bbfad5cc06
     path: patches/@corvu__drawer@0.2.4.patch
   '@corvu/utils@0.4.2':
     hash: 5e51031dadec7dad91dcb19938232b8269643b7a165ad408ff27d53b0dc3d38e
@@ -112,7 +112,7 @@ importers:
         version: 0.2.4(patch_hash=f7a8230c8bd48ca9c49b5919c83e2a8890ef734bee08f1f1f9f3e07681db1dd9)(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5)
       '@corvu/drawer':
         specifier: 0.2.4
-        version: 0.2.4(patch_hash=de27bdf191d32197dbae4d29303fad3ceb83d60a4c0a0549461e92380a991b22)(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5)
+        version: 0.2.4(patch_hash=e1aa8b04628fd37f330e764cd84d1ea134c8b08b71071cb0478701bbfad5cc06)(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5)
       '@fontsource-variable/rubik':
         specifier: ^5.2.5
         version: 5.2.5
@@ -3956,7 +3956,7 @@ snapshots:
       solid-presence: 0.2.0(patch_hash=3a953b6ca6e6e79227622f51d76021a385511a87d660c6127df373506728d368)(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5)
       solid-prevent-scroll: 0.1.10(patch_hash=d493ff3337d8117ca1ee1a95f17f2eb62e187c8aa967d8edfbd730d2d873725d)(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5)
 
-  '@corvu/drawer@0.2.4(patch_hash=de27bdf191d32197dbae4d29303fad3ceb83d60a4c0a0549461e92380a991b22)(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5)':
+  '@corvu/drawer@0.2.4(patch_hash=e1aa8b04628fd37f330e764cd84d1ea134c8b08b71071cb0478701bbfad5cc06)(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5)':
     dependencies:
       '@corvu/dialog': 0.2.4(patch_hash=f7a8230c8bd48ca9c49b5919c83e2a8890ef734bee08f1f1f9f3e07681db1dd9)(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5)
       '@corvu/utils': 0.4.2(patch_hash=5e51031dadec7dad91dcb19938232b8269643b7a165ad408ff27d53b0dc3d38e)(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5)
