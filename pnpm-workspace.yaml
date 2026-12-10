@@ -34,8 +34,6 @@ packageExtensions:
     peerDependencies:
       '@solidjs/web': ^2.0.0
 patchedDependencies:
-  # TODO: Remove once @astrojs/solid-js-renderer 0.2.1 is released
-  '@astrojs/solid-js-renderer@0.2.0': patches/@astrojs__solid-js-renderer@0.2.0.patch
   # TODO: Remove once corvu supports Solid 2
   '@corvu/dialog@0.2.4': patches/@corvu__dialog@0.2.4.patch
   '@corvu/drawer@0.2.4': patches/@corvu__drawer@0.2.4.patch
